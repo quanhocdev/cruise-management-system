@@ -4,17 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.project.cruise.android.ui.common.PassengerGlyph
+import com.project.cruise.android.ui.common.PassengerIcon
 import com.project.cruise.android.ui.theme.*
 
 @Composable
@@ -29,23 +28,19 @@ fun ConversationEmptyState(
     ) {
         Box(
             modifier = Modifier
-                .size(80.dp)
+                .size(88.dp)
                 .clip(CircleShape)
-                .background(OceanMintSoft),
+                .background(OceanGoldSoft),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Filled.Email,
-                contentDescription = null,
-                tint = OceanTeal,
-                modifier = Modifier.size(36.dp)
-            )
+            PassengerIcon(PassengerGlyph.MESSAGE, OceanGoldDeep, Modifier.size(40.dp))
         }
         Text(
             text = "Chưa có cuộc trò chuyện nào",
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            color = OceanNavy
+            color = OceanNavy,
+            textAlign = TextAlign.Center
         )
         Text(
             text = "Bắt đầu trò chuyện để được nhân viên hỗ trợ ngay trong hành trình của bạn.",
@@ -56,13 +51,12 @@ fun ConversationEmptyState(
         Spacer(Modifier.height(4.dp))
         Button(
             onClick = onStartClick,
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = OceanTeal,
-                contentColor = Color.White
-            )
+            modifier = Modifier.heightIn(min = 52.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = OceanGold, contentColor = OceanNavy),
+            elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
         ) {
-            Text("Bắt đầu trò chuyện", fontWeight = FontWeight.SemiBold)
+            Text("Bắt đầu trò chuyện", fontWeight = FontWeight.Bold)
         }
     }
 }

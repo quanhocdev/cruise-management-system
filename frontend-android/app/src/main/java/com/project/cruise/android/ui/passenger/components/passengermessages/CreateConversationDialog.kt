@@ -1,14 +1,20 @@
 package com.project.cruise.android.ui.passenger.components.passengermessages
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -16,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.project.cruise.android.data.dto.chat.ConfirmedBookingResponse
 import com.project.cruise.android.ui.theme.*
 
+/** Hộp thoại tạo cuộc trò chuyện: chọn booking (dropdown) và bộ phận (3 thẻ chọn nhanh, mục chọn viền vàng). */
 @Composable
 fun CreateConversationDialog(
     bookings: List<ConfirmedBookingResponse>,
@@ -27,17 +34,23 @@ fun CreateConversationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
         containerColor = Color.White,
         title = {
-            Text(
-                "Tạo cuộc trò chuyện",
-                fontWeight = FontWeight.Bold,
-                color = OceanNavy
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Tạo cuộc trò chuyện", fontWeight = FontWeight.Bold, color = OceanNavy)
+                Text(
+                    "Chọn booking và bộ phận bạn cần hỗ trợ.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = OceanSlate,
+                )
+            }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
                 DropdownField(
                     label = "Booking đã xác nhận",
                     valueText = selectedBooking?.let { it.bookingCode ?: "Booking #${it.bookingId}" },
@@ -47,24 +60,23 @@ fun CreateConversationDialog(
                     onSelect = { selectedBooking = it }
                 )
 
-                DropdownField(
-                    label = "Phòng ban",
-                    valueText = departmentLabel(selectedDepartment),
-                    placeholder = "Chọn phòng ban",
-                    items = MessageDepartments,
-                    itemLabel = { it.second },
-                    onSelect = { selectedDepartment = it.first }
-                )
+                Text("Bộ phận hỗ trợ", style = MaterialTheme.typography.labelMedium, color = OceanSlate)
+                MessageDepartments.forEach { (code, label) ->
+                    DepartmentOption(
+                        code = code,
+                        label = label,
+                        selected = selectedDepartment == code,
+                        onClick = { selectedDepartment = code },
+                    )
+                }
 
                 if (bookings.isEmpty()) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
+                    Surface(color = OceanCoral.copy(alpha = .12f), shape = RoundedCornerShape(12.dp)) {
                         Text(
                             "Bạn chưa có booking đã xác nhận.",
-                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            color = OceanCoral,
                             style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
@@ -76,14 +88,16 @@ fun CreateConversationDialog(
                 enabled = selectedBooking != null,
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = OceanTeal,
-                    contentColor = Color.White
+                    containerColor = OceanGold,
+                    contentColor = OceanNavy,
+                    disabledContainerColor = OceanLine,
+                    disabledContentColor = OceanSlate,
                 ),
                 onClick = {
                     selectedBooking?.let { onCreate(it.bookingId, selectedDepartment) }
                 }
             ) {
-                Text("Tạo", fontWeight = FontWeight.SemiBold)
+                Text("Tạo", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -92,6 +106,44 @@ fun CreateConversationDialog(
             }
         }
     )
+}
+
+@Composable
+private fun DepartmentOption(code: String, label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = departmentColors(code)
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) Color(0xFFFFFBEB) else Color.White,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) OceanGold else OceanLine),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                Modifier.size(38.dp).clip(CircleShape).background(colors.background),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(departmentIcon(code), contentDescription = null, tint = colors.tint, modifier = Modifier.size(20.dp))
+            }
+            Text(
+                label,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = OceanNavy,
+            )
+            if (selected) {
+                Box(
+                    Modifier.size(22.dp).clip(CircleShape).background(OceanGold),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Check, null, tint = OceanNavy, modifier = Modifier.size(14.dp)) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -114,7 +166,7 @@ private fun <T> DropdownField(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 color = Color.White,
-                border = BorderStroke(1.dp, if (expanded) OceanTeal else OceanLine)
+                border = BorderStroke(if (expanded) 2.dp else 1.dp, if (expanded) OceanGold else OceanLine)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
@@ -124,6 +176,7 @@ private fun <T> DropdownField(
                         text = valueText ?: placeholder,
                         modifier = Modifier.weight(1f),
                         color = if (valueText != null) OceanNavy else OceanSlate,
+                        fontWeight = if (valueText != null) FontWeight.SemiBold else FontWeight.Normal,
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -131,7 +184,7 @@ private fun <T> DropdownField(
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowDown,
                         contentDescription = null,
-                        tint = OceanSlate
+                        tint = OceanGoldDeep
                     )
                 }
             }
