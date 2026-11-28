@@ -27,6 +27,7 @@ fun LogoutButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/** Hộp thoại xác nhận: "Ở lại" là nút vàng nổi bật, "Đăng xuất" là chữ đỏ nhẹ hơn để tránh bấm nhầm. */
 @Composable
 fun LogoutConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -41,14 +42,16 @@ fun LogoutConfirmDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
             )
         },
         confirmButton = {
-            Button(
-                onClick = onConfirm,
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = OceanCoral, contentColor = Color.White),
-            ) {
-                Text("Đăng xuất", fontWeight = FontWeight.SemiBold)
+            TextButton(onClick = onConfirm) {
+                Text("Đăng xuất", color = OceanCoral, fontWeight = FontWeight.Bold)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Ở lại", color = OceanSlate) } },
+        dismissButton = {
+            Button(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = OceanGold, contentColor = OceanNavy),
+            ) { Text("Ở lại", fontWeight = FontWeight.Bold) }
+        },
     )
 }

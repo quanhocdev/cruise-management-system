@@ -1,7 +1,13 @@
 package com.project.cruise.android.ui.passenger.screen
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
 import com.project.cruise.android.ui.common.OceanBottomBar
 import com.project.cruise.android.ui.common.*
 import com.project.cruise.android.ui.passenger.components.profile.*
@@ -68,22 +74,32 @@ fun ProfileContent(
     ) {
         when (state) {
             MeState.Idle,
-            MeState.Loading -> item { PassengerLoading() }
-            is MeState.Error -> item { PassengerError(state.message, onRetry) }
+            MeState.Loading -> item(key = "me-loading") { PassengerLoading() }
+            is MeState.Error -> item(key = "me-error") { PassengerError(state.message, onRetry) }
             is MeState.Success ->
-                item { ProfileHeroCard(username = state.username, role = state.role) }
+                item(key = "me-hero") { ProfileHeroCard(username = state.username, role = state.role) }
         }
 
-        item { PassengerSection("Hành trình của bạn") }
-        item {
+        item(key = "grp-trips") { ProfileGroupLabel("Hành trình của bạn") }
+        item(key = "act-bookings") {
             ProfileActionItem(
                 title = "Chuyến đi của tôi",
                 subtitle = "Xem booking, theo dõi hành trình và hành khách",
                 glyph = PassengerGlyph.TICKET,
                 onClick = onMyBookingsClick,
+                highlight = true,
             )
         }
-        item {
+        item(key = "act-feedback") {
+            ProfileActionItem(
+                title = "Đánh giá của tôi",
+                subtitle = "Xem lời mời đánh giá và chia sẻ cảm nhận về chuyến đi",
+                onClick = onMyFeedbackClick,
+            ) { tint -> Icon(Icons.Filled.Star, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp)) }
+        }
+
+        item(key = "grp-support") { ProfileGroupLabel("Hỗ trợ") }
+        item(key = "act-messages") {
             ProfileActionItem(
                 title = "Tin nhắn",
                 subtitle = "Trò chuyện với đội ngũ hỗ trợ",
@@ -91,24 +107,9 @@ fun ProfileContent(
                 onClick = onMessagesClick,
             )
         }
-        item {
-            ProfileActionItem(
-                title = "Đánh giá của tôi",
-                subtitle = "Xem lời mời đánh giá và chia sẻ cảm nhận về chuyến đi",
-                glyph = PassengerGlyph.MESSAGE,
-                onClick = onMyFeedbackClick,
-            )
-        }
-        item {
-            ProfileActionItem(
-                title = "Khám phá tour",
-                subtitle = "Tìm du thuyền và chuyến khởi hành tiếp theo",
-                glyph = PassengerGlyph.EXPLORE,
-                onClick = onHomeClick,
-            )
-        }
-        item { ProfileAboutCard() }
-        item { LogoutButton(onClick = { confirmLogout = true }) }
+
+        item(key = "logout") { LogoutButton(onClick = { confirmLogout = true }) }
+        item(key = "footer") { ProfileFooter() }
     }
 
     if (confirmLogout)
