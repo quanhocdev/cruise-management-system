@@ -1,5 +1,5 @@
 
-package com.project.chat.service;
+package com.project.chat.service.message;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -86,6 +86,7 @@ public class ManagerAssignmentService {
     private UUID selectLeastLoadedManager(List<UUID> managers) {
 
         long minimumCount = Long.MAX_VALUE;
+
         List<UUID> candidates = new ArrayList<>();
 
         for (UUID managerId : managers) {

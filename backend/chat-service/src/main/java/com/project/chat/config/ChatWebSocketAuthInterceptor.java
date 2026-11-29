@@ -4,7 +4,6 @@ package com.project.chat.config;
 import java.security.Principal;
 import java.util.UUID;
 
-import com.project.chat.service.ChatValidator;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -14,6 +13,8 @@ import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
+
+import com.project.chat.service.message.ChatValidator;
 
 @Component
 public class ChatWebSocketAuthInterceptor implements ChannelInterceptor {

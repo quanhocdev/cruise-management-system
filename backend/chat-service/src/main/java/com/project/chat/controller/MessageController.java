@@ -4,7 +4,7 @@ package com.project.chat.controller;
 import com.project.chat.dto.request.SendMessageRequest;
 import com.project.chat.dto.response.MessageResponse;
 import com.project.chat.security.JwtUserUtil;
-import com.project.chat.service.MessageService;
+import com.project.chat.service.message.MessageService;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

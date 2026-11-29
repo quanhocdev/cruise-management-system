@@ -1,7 +1,8 @@
 package com.project.chat.controller;
 
 import com.project.chat.dto.response.ManagerInfoResponse;
-import com.project.chat.service.ManagerService;
+import com.project.chat.service.message.ManagerService;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
