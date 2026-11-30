@@ -1,6 +1,6 @@
 package com.project.booking.listener;
 
-import com.project.booking.service.passenger.BookingService;
+import com.project.booking.service.passenger.booking.BookingService;
 import com.project.common.event.PaymentSuccessEvent;
 
 import org.springframework.kafka.annotation.KafkaListener;

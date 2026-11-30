@@ -14,6 +14,7 @@ import com.project.booking.model.enums.BookingStatus;
 import com.project.booking.repository.BookingRepository;
 import com.project.booking.repository.PassengerRepository;
 import com.project.booking.repository.BookingPassengerRepository;
+import com.project.booking.service.passenger.booking.BookingService;
 import com.project.booking.service.redis.TourRedisService;
 
 import com.project.common.dto.UploadResult;

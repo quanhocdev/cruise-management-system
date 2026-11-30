@@ -1,4 +1,4 @@
-package com.project.booking.service.passenger;
+package com.project.booking.service.passenger.booking;
 
 import com.project.booking.dto.booking.CreateBookingRequest;
 import com.project.booking.dto.booking.BookingResponse;

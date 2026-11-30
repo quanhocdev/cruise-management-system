@@ -1,4 +1,4 @@
-package com.project.booking.service.passenger;
+package com.project.booking.service.passenger.passenger;
 
 import java.util.UUID;
 
