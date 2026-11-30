@@ -1,5 +1,5 @@
 
-package com.project.chat.service;
+package com.project.chat.service.message;
 
 import com.project.chat.exception.AppException;
 import com.project.chat.model.ChatConversation;

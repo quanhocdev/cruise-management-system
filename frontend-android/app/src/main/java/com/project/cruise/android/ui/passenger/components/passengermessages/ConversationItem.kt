@@ -17,39 +17,47 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.project.cruise.android.data.dto.chat.ConversationResponse
+import com.project.cruise.android.ui.common.PassengerPill
+import com.project.cruise.android.ui.common.PillTone
+import com.project.cruise.android.ui.common.passengerDate
+import com.project.cruise.android.ui.common.passengerTime
 import com.project.cruise.android.ui.theme.*
 
+/** Thẻ một cuộc trò chuyện: icon phòng ban có màu riêng, trạng thái dạng pill, thời gian cập nhật. */
 @Composable
 fun ConversationItem(
     conversation: ConversationResponse,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = departmentColors(conversation.department)
+    val status = conversation.status.toString()
+
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = Color.White,
         border = BorderStroke(1.dp, OceanLine),
-        shadowElevation = 1.dp
+        shadowElevation = 2.dp
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(52.dp)
                     .clip(CircleShape)
-                    .background(OceanMintSoft),
+                    .background(colors.background),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = departmentIcon(conversation.department),
                     contentDescription = null,
-                    tint = OceanTeal,
-                    modifier = Modifier.size(24.dp)
+                    tint = colors.tint,
+                    modifier = Modifier.size(26.dp)
                 )
             }
 
@@ -76,19 +84,10 @@ fun ConversationItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "${conversation.status}",
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(OceanMintSoft)
-                            .padding(horizontal = 10.dp, vertical = 3.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = OceanTeal
-                    )
-                    conversation.updatedAt?.let {
+                    PassengerPill(statusLabel(status), statusTone(status))
+                    conversation.updatedAt?.takeIf { it.isNotBlank() }?.let {
                         Text(
-                            text = it,
+                            text = formatUpdated(it),
                             style = MaterialTheme.typography.labelSmall,
                             color = OceanSlate,
                             maxLines = 1,
@@ -101,8 +100,29 @@ fun ConversationItem(
             Icon(
                 imageVector = Icons.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = OceanSlate
+                tint = OceanGoldDeep
             )
         }
     }
+}
+
+private fun statusLabel(status: String): String =
+    when (status.uppercase()) {
+        "OPEN", "ACTIVE" -> "Đang mở"
+        "CLOSED" -> "Đã đóng"
+        else -> status
+    }
+
+private fun statusTone(status: String): PillTone =
+    when (status.uppercase()) {
+        "OPEN", "ACTIVE" -> PillTone.POSITIVE
+        "CLOSED" -> PillTone.NEUTRAL
+        else -> PillTone.WARNING
+    }
+
+/** "dd/MM/yyyy · HH:mm"; nếu không đọc được định dạng thì giữ nguyên chuỗi gốc. */
+private fun formatUpdated(raw: String): String {
+    val date = passengerDate(raw)
+    val time = passengerTime(raw)
+    return if (date == raw || time == raw) raw else "$date · $time"
 }

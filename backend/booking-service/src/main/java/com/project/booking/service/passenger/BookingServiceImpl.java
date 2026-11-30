@@ -25,7 +25,10 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -40,7 +43,7 @@ import java.util.UUID;
 public class BookingServiceImpl implements BookingService {
 
         private static final String BOOKING_CREATED_TOPIC = "booking-created-topic";
-
+        private final ExecutorService uploadExecutor = Executors.newFixedThreadPool(4);
         private final BookingRepository bookingRepository;
         private final PassengerRepository passengerRepository;
         private final BookingPassengerRepository bookingPassengerRepository;
@@ -73,6 +76,12 @@ public class BookingServiceImpl implements BookingService {
                 this.tourClient = tourClient;
         }
 
+        private long lap(String label, long since) {
+                long now = System.nanoTime();
+                System.out.println(">>> [TIMING] " + label + ": " + (now - since) / 1_000_000 + " ms");
+                return now;
+        }
+
         @Override
         public synchronized BookingResponse create(
                         CreateBookingRequest request,
@@ -81,6 +90,9 @@ public class BookingServiceImpl implements BookingService {
 
                 try {
                         System.out.println(">>> [SERVICE] Bắt đầu xử lý create booking theo kho phòng...");
+
+                        long start = System.nanoTime();
+                        long t = start;
 
                         UUID packageId = UUID.fromString(request.getTourPackageId());
                         UUID tourId = UUID.fromString(request.getTourId());
@@ -94,6 +106,7 @@ public class BookingServiceImpl implements BookingService {
                         // 1. Lấy thông tin gói Tour
                         TourPackageClient.BookingPackageInfo packageInfo = tourPackageClient
                                         .getBookingPackageInfo(packageId);
+                        t = lap("1. goi tour-package", t);
 
                         Integer roomCapacity = packageInfo.roomCapacity();
                         BigDecimal packagePrice = packageInfo.price();
@@ -106,6 +119,7 @@ public class BookingServiceImpl implements BookingService {
 
                         // 2. Lấy thông tin Tour
                         TourClient.TourInfo tourInfo = getTourInfo(tourId);
+                        t = lap("2. goi tour-service", t);
 
                         if (tourInfo == null) {
                                 throw new AppException(
@@ -130,6 +144,7 @@ public class BookingServiceImpl implements BookingService {
                         Long redisResult = tourRedisService.reservePackageRooms(
                                         packageId,
                                         requestedRooms);
+                        t = lap("3. redis tru phong", t);
 
                         if (redisResult == null || redisResult == -1) {
                                 throw new AppException(
@@ -163,12 +178,28 @@ public class BookingServiceImpl implements BookingService {
                         booking.setStatus(BookingStatus.PENDING_PAYMENT);
 
                         Booking savedBooking = bookingRepository.save(booking);
+                        t = lap("4. luu booking", t);
 
                         System.out.println(
                                         ">>> [SERVICE] Đã lưu xong Booking ID: " + savedBooking.getId());
 
-                        // 7. Lưu danh sách hành khách
-                        for (PassengerRequest pReq : request.getPassengers()) {
+                        // 7. Lưu danh sách hành
+
+                        List<PassengerRequest> passengerReqs = request.getPassengers();
+
+                        List<CompletableFuture<UploadResult>> uploadFutures = passengerReqs.stream()
+                                        .map(p -> (p.getIdCardImage() != null && !p.getIdCardImage().isEmpty())
+                                                        ? CompletableFuture.supplyAsync(
+                                                                        () -> fileStorageService.saveMultipart(
+                                                                                        p.getIdCardImage(),
+                                                                                        "passengers"),
+                                                                        uploadExecutor)
+                                                        : CompletableFuture.<UploadResult>completedFuture(null))
+                                        .toList();
+
+                        for (int i = 0; i < passengerReqs.size(); i++) {
+
+                                PassengerRequest pReq = passengerReqs.get(i);
 
                                 Passenger passenger = new Passenger();
 
@@ -195,13 +226,14 @@ public class BookingServiceImpl implements BookingService {
 
                                 passenger.setDocumentNote(pReq.getDocumentNote());
 
-                                if (pReq.getIdCardImage() != null
-                                                && !pReq.getIdCardImage().isEmpty()) {
+                                UploadResult uploadResult;
+                                try {
+                                        uploadResult = uploadFutures.get(i).join();
+                                } catch (CompletionException ex) {
+                                        throw ex.getCause() instanceof RuntimeException re ? re : ex;
+                                }
 
-                                        UploadResult uploadResult = fileStorageService.saveMultipart(
-                                                        pReq.getIdCardImage(),
-                                                        "passengers");
-
+                                if (uploadResult != null) {
                                         passenger.setIdCardImageUrl(uploadResult.getUrl());
                                         passenger.setIdCardImagePublicId(uploadResult.getPublicId());
                                 }
@@ -217,6 +249,7 @@ public class BookingServiceImpl implements BookingService {
                                 bookingPassengerRepository.save(link);
                         }
 
+                        t = lap("5. luu tat ca hanh khach (gom upload)", t);
                         // 8. Bắn Kafka Event
                         BookingCreatedEvent event = new BookingCreatedEvent(
                                         savedBooking.getId(),
@@ -232,6 +265,8 @@ public class BookingServiceImpl implements BookingService {
                                         savedBooking.getId().toString(),
                                         event);
 
+                        t = lap("6. kafka send", t);
+
                         System.out.println(
                                         ">>> [KAFKA PRODUCER] Đã bắn event PENDING_PAYMENT cho Booking ID: "
                                                         + savedBooking.getId());
@@ -241,10 +276,13 @@ public class BookingServiceImpl implements BookingService {
                                         .findAllByBooking_IdOrderByIdAsc(savedBooking.getId());
 
                         // 10. Trả BookingResponse kèm thông tin Tour
-                        return bookingMapper.toResponse(
+                        BookingResponse res = bookingMapper.toResponse(
                                         savedBooking,
                                         links,
                                         tourInfo);
+                        t = lap("7. lay hanh khach + mapper", t);
+                        lap("TONG create()", start);
+                        return res;
 
                 } catch (Exception e) {
                         e.printStackTrace();
@@ -310,29 +348,51 @@ public class BookingServiceImpl implements BookingService {
         }
 
         @Override
+        @Transactional
         public BookingResponse cancel(Long id, UUID userId) {
 
                 Booking booking = findBookingById(id);
 
+                // 1. Kiểm tra quyền sở hữu
                 if (!Objects.equals(booking.getCreatedByUserId(), userId)) {
                         throw new AppException(
                                         "You cannot cancel this booking",
                                         HttpStatus.FORBIDDEN);
                 }
 
-                if (booking.getStatus() != BookingStatus.CONFIRMED) {
+                // 2. Chỉ hủy booking chưa thanh toán
+                if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
                         throw new AppException(
-                                        "Only CONFIRMED bookings can be cancelled",
+                                        "Only unpaid bookings can be cancelled directly",
                                         HttpStatus.CONFLICT);
                 }
 
+                // 3. Trả số phòng đã đặt về Redis
+                UUID releaseRequestId = UUID.nameUUIDFromBytes(
+                                ("booking-cancel-" + booking.getId())
+                                                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+                Long result = tourRedisService.releasePackageRooms(
+                                booking.getTourPackageId(),
+                                booking.getNumberOfRooms(),
+                                releaseRequestId);
+
+                if (result == null || (result != 0L && result != 1L)) {
+                        throw new AppException(
+                                        "Unable to release booking rooms",
+                                        HttpStatus.INTERNAL_SERVER_ERROR);
+                }
+
+                // 4. Cập nhật trạng thái booking
                 booking.setStatus(BookingStatus.CANCELLED);
 
                 Booking saved = bookingRepository.save(booking);
 
+                // 5. Lấy thông tin hành khách
                 List<BookingPassenger> links = bookingPassengerRepository
                                 .findAllByBooking_IdOrderByIdAsc(saved.getId());
 
+                // 6. Lấy thông tin tour
                 TourClient.TourInfo tourInfo = getTourInfo(saved.getTourId());
 
                 return bookingMapper.toResponse(

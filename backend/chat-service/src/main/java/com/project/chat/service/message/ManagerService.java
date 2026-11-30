@@ -1,4 +1,4 @@
-package com.project.chat.service;
+package com.project.chat.service.message;
 
 import com.project.chat.client.InternalUserClient;
 import com.project.chat.dto.response.ManagerInfoResponse;

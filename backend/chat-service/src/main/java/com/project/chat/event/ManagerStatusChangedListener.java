@@ -7,7 +7,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import com.project.chat.model.enums.ChatDepartment;
-import com.project.chat.service.ManagerAssignmentService;
+import com.project.chat.service.message.ManagerAssignmentService;
 import com.project.common.event.ManagerStatusChangedEvent;
 
 @Component

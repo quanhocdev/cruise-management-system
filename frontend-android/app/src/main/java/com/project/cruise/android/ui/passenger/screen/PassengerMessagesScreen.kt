@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.project.cruise.android.ui.passenger.components.messagedetail.MessageErrorBanner
 import com.project.cruise.android.ui.passenger.components.passengermessages.*
+import com.project.cruise.android.ui.theme.*
 import com.project.cruise.android.viewmodel.chat.MessagingViewModel
 
 @Composable
@@ -24,49 +25,52 @@ fun PassengerMessagesScreen(
         viewModel.loadBookings()
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        ConversationsHeader(
-            onBackClick = onBackClick,
-            onCreateClick = { showCreateDialog = true }
-        )
+    OceanTheme {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(OceanSand)
+                .navigationBarsPadding()
+        ) {
+            ConversationsHeader(
+                onBackClick = onBackClick,
+                onCreateClick = { showCreateDialog = true }
+            )
 
-        state.error?.let { MessageErrorBanner(it) }
+            state.error?.let { MessageErrorBanner(it) }
 
-        if (state.conversations.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                ConversationEmptyState(
-                    onStartClick = { showCreateDialog = true },
-                    modifier = Modifier.align(Alignment.Center)
+            if (state.conversations.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    ConversationEmptyState(
+                        onStartClick = { showCreateDialog = true },
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            } else {
+                ConversationList(
+                    conversations = state.conversations,
+                    onConversationClick = onConversationClick,
+                    modifier = Modifier.weight(1f)
                 )
             }
-        } else {
-            ConversationList(
-                conversations = state.conversations,
-                onConversationClick = onConversationClick,
-                modifier = Modifier.weight(1f)
+        }
+
+        if (showCreateDialog) {
+            CreateConversationDialog(
+                bookings = state.bookings,
+                onDismiss = { showCreateDialog = false },
+                onCreate = { bookingId, department ->
+                    viewModel.createOrGetConversation(
+                        bookingId = bookingId,
+                        department = department
+                    )
+                    showCreateDialog = false
+                }
             )
         }
-    }
-
-    if (showCreateDialog) {
-        CreateConversationDialog(
-            bookings = state.bookings,
-            onDismiss = { showCreateDialog = false },
-            onCreate = { bookingId, department ->
-                viewModel.createOrGetConversation(
-                    bookingId = bookingId,
-                    department = department
-                )
-                showCreateDialog = false
-            }
-        )
     }
 }

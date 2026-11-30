@@ -28,10 +28,6 @@ fun MessageDetailScreen(
 
     LaunchedEffect(conversationId) { onLoadMessages() }
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
-    }
-
     fun send() {
         val content = messageText.trim()
         if (content.isNotEmpty()) {
@@ -40,48 +36,55 @@ fun MessageDetailScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        MessageDetailHeader(
-            conversationId = conversationId,
-            onBackClick = onBackClick
-        )
-
-        Box(
+    OceanTheme {
+        Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .background(OceanSand)
+                .navigationBarsPadding()
+                .imePadding()
         ) {
-            when {
-                isLoading && messages.isEmpty() ->
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center),
-                        color = OceanTeal
-                    )
+            MessageDetailHeader(
+                conversationId = conversationId,
+                onBackClick = onBackClick
+            )
 
-                messages.isEmpty() && error == null ->
-                    MessageEmptyState(modifier = Modifier.align(Alignment.Center))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                when {
+                    isLoading && messages.isEmpty() ->
+                        CircularProgressIndicator(
+                            modifier = Modifier.align(Alignment.Center),
+                            color = OceanGold
+                        )
 
-                else ->
-                    MessageList(
-                        messages = messages,
-                        currentUserId = currentUserId,
-                        listState = listState
-                    )
+                    messages.isEmpty() && error == null ->
+                        MessageEmptyState(
+                            modifier = Modifier.align(Alignment.Center),
+                            onQuickReply = { if (!isSendingMessage) onSendMessage(it) },
+                        )
+
+                    else ->
+                        MessageList(
+                            messages = messages,
+                            currentUserId = currentUserId,
+                            listState = listState
+                        )
+                }
             }
+
+            error?.let { MessageErrorBanner(it) }
+
+            MessageInputBar(
+                value = messageText,
+                onValueChange = { messageText = it },
+                onSend = ::send,
+                canSend = messageText.isNotBlank() && !isLoading && !isSendingMessage,
+                isSending = isSendingMessage
+            )
         }
-
-        error?.let { MessageErrorBanner(it) }
-
-        MessageInputBar(
-            value = messageText,
-            onValueChange = { messageText = it },
-            onSend = ::send,
-            canSend = messageText.isNotBlank() && !isLoading && !isSendingMessage,
-            isSending = isSendingMessage
-        )
     }
 }

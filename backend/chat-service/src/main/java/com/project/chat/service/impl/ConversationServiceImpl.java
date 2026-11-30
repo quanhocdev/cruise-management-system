@@ -14,9 +14,9 @@ import com.project.chat.model.enums.ConversationStatus;
 import com.project.chat.model.enums.ParticipantRole;
 import com.project.chat.repository.ChatConversationRepository;
 import com.project.chat.repository.ConversationParticipantRepository;
-import com.project.chat.service.ChatValidator;
-import com.project.chat.service.ConversationService;
-import com.project.chat.service.ManagerAssignmentService;
+import com.project.chat.service.message.ChatValidator;
+import com.project.chat.service.message.ConversationService;
+import com.project.chat.service.message.ManagerAssignmentService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

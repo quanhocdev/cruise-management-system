@@ -15,6 +15,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.project.cruise.android.ui.theme.*
 
+/** Ô nhập tin nhắn: viền vàng khi đang gõ, nút gửi vàng (xám khi chưa gửi được). */
 @Composable
 fun MessageInputBar(
     value: String,
@@ -27,7 +28,7 @@ fun MessageInputBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = Color.White,
-        shadowElevation = 8.dp
+        shadowElevation = 10.dp
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -38,16 +39,16 @@ fun MessageInputBar(
                 onValueChange = onValueChange,
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Nhập tin nhắn...", color = OceanSlate) },
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(26.dp),
                 maxLines = 4,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White,
-                    focusedBorderColor = OceanTeal,
+                    focusedBorderColor = OceanGold,
                     unfocusedBorderColor = OceanLine,
                     focusedTextColor = OceanNavy,
                     unfocusedTextColor = OceanNavy,
-                    cursorColor = OceanTeal
+                    cursorColor = OceanGoldDeep
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { onSend() })
@@ -58,10 +59,10 @@ fun MessageInputBar(
             FilledIconButton(
                 onClick = onSend,
                 enabled = canSend,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(50.dp),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = OceanTeal,
-                    contentColor = Color.White,
+                    containerColor = OceanGold,
+                    contentColor = OceanNavy,
                     disabledContainerColor = OceanLine,
                     disabledContentColor = OceanSlate
                 )
@@ -70,7 +71,7 @@ fun MessageInputBar(
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp,
-                        color = Color.White
+                        color = OceanNavy
                     )
                 } else {
                     Icon(
