@@ -8,7 +8,7 @@ import com.project.booking.dto.convenience.product.ProductUsageManagementRespons
 import com.project.booking.dto.convenience.product.ProductUsageRequest;
 import com.project.booking.dto.convenience.product.ProductUsageResponse;
 import com.project.booking.kafka.ProductUsedEventProducer;
-import com.project.booking.mapper.ProductUsageMapper;
+import com.project.booking.mapper.usage.ProductUsageMapper;
 import com.project.booking.model.BenefitConsumption;
 import com.project.booking.model.Booking;
 import com.project.booking.model.BookingPassenger;

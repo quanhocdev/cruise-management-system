@@ -1,4 +1,4 @@
-package com.project.booking.mapper;
+package com.project.booking.mapper.usage;
 
 import com.project.booking.dto.shore.ActivityVisitUsageResponse;
 import com.project.booking.model.ActivityVisitUsage;

@@ -1,4 +1,4 @@
-package com.project.booking.mapper;
+package com.project.booking.mapper.usage;
 
 import com.project.booking.client.ProductTourManagementClient.ProductUsageManagementInfo;
 import com.project.booking.dto.convenience.product.ProductUsageManagementResponse;
