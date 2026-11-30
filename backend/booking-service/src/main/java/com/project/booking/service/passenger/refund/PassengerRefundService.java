@@ -1,4 +1,4 @@
-package com.project.booking.service.passenger;
+package com.project.booking.service.passenger.refund;
 
 import com.project.booking.dto.refund.BookingRefundPreviewResponse;
 import com.project.booking.dto.refund.BookingRefundRequest;
