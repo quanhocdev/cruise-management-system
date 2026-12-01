@@ -4,39 +4,24 @@ package com.project.chat.client;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.github.benmanes.caffeine.cache.Cache;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestClient;
 
 @Component
 public class ServiceTokenClient {
 
     private static final String CACHE_KEY_PREFIX = "chat-service-token:";
 
-    private final RestClient restClient;
+    private final AuthTokenRequester authTokenRequester;
     private final Cache<String, String> serviceTokenCache;
 
-    private final String clientId;
-    private final String clientSecret;
     private final String defaultScope;
 
     public ServiceTokenClient(
-            RestClient.Builder restClientBuilder,
+            AuthTokenRequester authTokenRequester,
             Cache<String, String> serviceTokenCache,
-            @Value("${auth-service.url}") String authServiceUrl,
-            @Value("${service.oauth2.client-id}") String clientId,
-            @Value("${service.oauth2.client-secret}") String clientSecret,
             @Value("${service.oauth2.scope}") String defaultScope) {
-
-        this.restClient = restClientBuilder
-                .baseUrl(authServiceUrl)
-                .build();
-
+        this.authTokenRequester = authTokenRequester;
         this.serviceTokenCache = serviceTokenCache;
-        this.clientId = clientId;
-        this.clientSecret = clientSecret;
         this.defaultScope = defaultScope;
     }
 
@@ -59,7 +44,8 @@ public class ServiceTokenClient {
                     "OAuth2 scope must not be blank");
         }
 
-        String cacheKey = CACHE_KEY_PREFIX + scope.trim();
+        String normalizedScope = scope.trim();
+        String cacheKey = CACHE_KEY_PREFIX + normalizedScope;
 
         String cachedToken = serviceTokenCache.getIfPresent(cacheKey);
 
@@ -67,48 +53,50 @@ public class ServiceTokenClient {
             return cachedToken;
         }
 
-        return requestNewAccessToken(scope.trim(), cacheKey);
+        return requestNewAccessToken(normalizedScope, cacheKey);
     }
 
+    /**
+     * Chỉ một thread thực hiện request lấy token
+     * khi cache chưa có token.
+     */
     private synchronized String requestNewAccessToken(
             String scope,
             String cacheKey) {
 
-        // Kiểm tra lại cache để tránh nhiều request
-        // đồng thời cùng xin một token.
+        // Double-check cache để tránh nhiều thread
+        // cùng request token khi cache vừa được cập nhật.
         String cachedToken = serviceTokenCache.getIfPresent(cacheKey);
 
         if (cachedToken != null) {
             return cachedToken;
         }
 
-        MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();
+        try {
+            ServiceTokenResponse response = authTokenRequester.requestToken(scope);
 
-        formData.add("grant_type", "client_credentials");
-        formData.add("scope", scope);
+            if (response == null
+                    || response.getAccessToken() == null
+                    || response.getAccessToken().isBlank()) {
 
-        ServiceTokenResponse response = restClient.post()
-                .uri("/oauth2/token")
-                .headers(headers -> headers.setBasicAuth(clientId, clientSecret))
-                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                .body(formData)
-                .retrieve()
-                .body(ServiceTokenResponse.class);
+                throw new IllegalStateException(
+                        "Cannot obtain access token from Auth Service for scope: "
+                                + scope);
+            }
 
-        if (response == null
-                || response.getAccessToken() == null
-                || response.getAccessToken().isBlank()) {
+            String accessToken = response.getAccessToken();
 
-            throw new IllegalStateException(
-                    "Cannot obtain access token from Auth Service for scope: "
-                            + scope);
+            serviceTokenCache.put(cacheKey, accessToken);
+
+            return accessToken;
+
+        } catch (Exception exception) {
+
+            throw new ServiceTokenException(
+                    "Failed to obtain access token from Auth Service for scope: "
+                            + scope,
+                    exception);
         }
-
-        String accessToken = response.getAccessToken();
-
-        serviceTokenCache.put(cacheKey, accessToken);
-
-        return accessToken;
     }
 
     public static class ServiceTokenResponse {
