@@ -8,6 +8,7 @@ import com.google.cloud.dialogflow.v2.QueryInput;
 import com.google.cloud.dialogflow.v2.SessionName;
 import com.google.cloud.dialogflow.v2.SessionsClient;
 import com.google.cloud.dialogflow.v2.TextInput;
+import com.google.protobuf.Struct;
 
 import jakarta.annotation.PreDestroy;
 
@@ -22,10 +23,13 @@ import java.util.UUID;
 @Service
 public class DialogflowClientService {
 
-    private static final Logger log = LoggerFactory.getLogger(DialogflowClientService.class);
+    private static final Logger log =
+            LoggerFactory.getLogger(DialogflowClientService.class);
 
     private static final String LANGUAGE_CODE = "vi";
     private static final String WELCOME_EVENT = "WELCOME";
+
+    private static final String SHOULD_SAVE_FIELD = "shouldSave";
 
     private final String projectId;
     private final SessionsClient sessionsClient;
@@ -46,6 +50,9 @@ public class DialogflowClientService {
                 this.projectId);
     }
 
+    /**
+     * Gửi câu hỏi đến Dialogflow và nhận kết quả.
+     */
     public DialogflowResult detectIntent(
             String message,
             String sessionId) {
@@ -85,27 +92,63 @@ public class DialogflowClientService {
                 ? queryResult.getIntent().getDisplayName()
                 : null;
 
+        // Mặc định không lưu.
+        // Chỉ Webhook gửi shouldSave=true mới được phép lưu.
+        boolean shouldSave = extractShouldSave(queryResult.getWebhookPayload());
+
         log.info("Dialogflow query: {}", queryResult.getQueryText());
         log.info("Dialogflow intent: {}", intentName);
         log.info("Dialogflow fulfillmentText: [{}]", fulfillmentText);
+        log.info("Dialogflow shouldSave: {}", shouldSave);
+
         log.debug("Dialogflow fulfillmentMessages: {}",
                 queryResult.getFulfillmentMessagesList());
+
         log.debug("Dialogflow webhookPayload: {}",
                 queryResult.getWebhookPayload());
+
         log.debug("Dialogflow diagnosticInfo: {}",
                 queryResult.getDiagnosticInfo());
 
         if (fulfillmentText == null || fulfillmentText.isBlank()) {
             fulfillmentText = "Dạ, tôi chưa tìm được câu trả lời phù hợp. "
                     + "Bạn có thể diễn đạt câu hỏi theo cách khác không ạ?";
+
+            // Không lưu câu fallback.
+            shouldSave = false;
         }
 
         return new DialogflowResult(
                 fulfillmentText,
                 effectiveSessionId,
-                intentName);
+                intentName,
+                shouldSave);
     }
 
+    /**
+     * Đọc shouldSave từ webhookPayload.
+     */
+    private boolean extractShouldSave(Struct webhookPayload) {
+    if (webhookPayload == null
+            || !webhookPayload.containsFields(SHOULD_SAVE_FIELD)) {
+        return false;
+    }
+
+    com.google.protobuf.Value value =
+            webhookPayload.getFieldsOrThrow(SHOULD_SAVE_FIELD);
+
+    if (value.getKindCase() != com.google.protobuf.Value.KindCase.BOOL_VALUE) {
+        log.warn("Webhook payload field '{}' is not a boolean", SHOULD_SAVE_FIELD);
+        return false;
+    }
+
+    return value.getBoolValue();
+}
+
+    /**
+     * Gửi WELCOME event.
+     * Welcome không được lưu lịch sử.
+     */
     public DialogflowResult detectWelcomeIntent(String sessionId) {
 
         String effectiveSessionId = resolveSessionId(sessionId);
@@ -148,7 +191,8 @@ public class DialogflowClientService {
         return new DialogflowResult(
                 fulfillmentText,
                 effectiveSessionId,
-                intentName);
+                intentName,
+                false);
     }
 
     private String resolveSessionId(String sessionId) {
@@ -176,6 +220,7 @@ public class DialogflowClientService {
     public record DialogflowResult(
             String message,
             String sessionId,
-            String intentName) {
+            String intentName,
+            boolean shouldSave) {
     }
 }

@@ -18,6 +18,14 @@ const createMessage = (text, isUser, suggestions = []) => ({
   suggestions,
 });
 
+// Chuyển DTO từ backend thành format message mà giao diện đang sử dụng
+const mapHistoryMessage = (message) => ({
+  id: message.id,
+  text: message.content,
+  isUser: message.senderType === "USER",
+  suggestions: [],
+});
+
 export default function useChat() {
   const sessionIdRef = useRef(createSessionId());
   const welcomeLoadedRef = useRef(false);
@@ -33,7 +41,6 @@ export default function useChat() {
   const openChat = useCallback(async () => {
     if (welcomeLoadedRef.current) return;
 
-    // Tránh gọi welcome nhiều lần khi người dùng bấm nhanh.
     if (welcomeRequestRef.current) {
       return welcomeRequestRef.current;
     }
@@ -43,6 +50,38 @@ export default function useChat() {
 
     const request = (async () => {
       try {
+        // 1. Kiểm tra các conversation đã lưu của user
+        const conversations = await chatService.getConversations();
+
+        if (!Array.isArray(conversations)) {
+          throw new Error("Danh sách conversation không hợp lệ.");
+        }
+
+        // 2. Nếu đã có conversation, khôi phục conversation mới nhất
+        if (conversations.length > 0) {
+          const latestConversation = conversations[0];
+
+          sessionIdRef.current = latestConversation.sessionId;
+
+          const history = await chatService.getConversationMessages(
+            latestConversation.id,
+          );
+
+          const historyMessages = Array.isArray(history?.messages)
+            ? history.messages.map(mapHistoryMessage)
+            : [];
+
+          if (historyMessages.length > 0) {
+            setMessages(historyMessages);
+            welcomeLoadedRef.current = true;
+            return;
+          }
+
+          // Conversation tồn tại nhưng chưa có tin nhắn:
+          // tiếp tục sử dụng sessionId hiện tại để gọi welcome.
+        }
+
+        // 3. Chưa có lịch sử thì mở phiên Dialogflow mới
         const response = await chatService.openChat(sessionIdRef.current);
 
         if (!response?.message) {
@@ -51,8 +90,7 @@ export default function useChat() {
 
         sessionIdRef.current = response.sessionId || sessionIdRef.current;
 
-        setMessages((current) => [
-          ...current,
+        setMessages([
           createMessage(
             response.message,
             false,
@@ -62,10 +100,12 @@ export default function useChat() {
 
         welcomeLoadedRef.current = true;
       } catch (err) {
+        console.error("[CHAT] Không thể khôi phục hội thoại:", err);
+
         setError(
           err.response?.status === 401
             ? "Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại."
-            : "Chưa thể kết nối với trợ lý du lịch. Vui lòng thử mở lại khung chat.",
+            : "Chưa thể tải lịch sử hội thoại. Vui lòng thử mở lại khung chat.",
         );
       } finally {
         welcomeRequestRef.current = null;
@@ -87,6 +127,7 @@ export default function useChat() {
     setError("");
 
     setMessages((current) => [...current, createMessage(message, true)]);
+
     setInput("");
 
     try {
