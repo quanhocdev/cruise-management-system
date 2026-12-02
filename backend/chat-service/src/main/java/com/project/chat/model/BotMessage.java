@@ -38,4 +38,54 @@ public class BotMessage {
     protected void onCreate() {
         createdAt = Instant.now();
     }
+
+    // Getters and Setters
+
+    public UUID getId() {
+        return id;
+    }
+
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
+    public BotConversation getConversation() {
+        return conversation;
+    }
+
+    public void setConversation(BotConversation conversation) {
+        this.conversation = conversation;
+    }
+
+    public BotMessageSender getSenderType() {
+        return senderType;
+    }
+
+    public void setSenderType(BotMessageSender senderType) {
+        this.senderType = senderType;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public String getIntentName() {
+        return intentName;
+    }
+
+    public void setIntentName(String intentName) {
+        this.intentName = intentName;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
 }
