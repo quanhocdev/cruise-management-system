@@ -3,7 +3,7 @@ package com.project.auth.service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
-
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -28,11 +28,15 @@ public class JwtService {
     @Value("${jwt.refresh-expiration}")
     private long refreshTokenExpiration;
 
-    public JwtService(JwtEncoder jwtEncoder, JwtDecoder jwtDecoder) {
+    public JwtService(
+            JwtEncoder jwtEncoder,
+            @Qualifier("jwtServiceDecoder") JwtDecoder jwtDecoder) {
+
         this.jwtEncoder = jwtEncoder;
         this.jwtDecoder = jwtDecoder;
     }
 
+    // Tạo Access Token
     public String generateAccessToken(Users user) {
         Instant now = Instant.now();
 
@@ -50,6 +54,7 @@ public class JwtService {
         return encodeToken(claims);
     }
 
+    // Tạo Refresh Token
     public String generateRefreshToken(Users user) {
         Instant now = Instant.now();
 
@@ -64,6 +69,7 @@ public class JwtService {
         return encodeToken(claims);
     }
 
+    // Trích xuất username từ Token
     public String extractUsername(String token) {
         return jwtDecoder.decode(token).getSubject();
     }

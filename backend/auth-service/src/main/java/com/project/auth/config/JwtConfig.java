@@ -1,3 +1,4 @@
+
 package com.project.auth.config;
 
 import com.nimbusds.jose.JWSAlgorithm;
@@ -13,6 +14,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
@@ -50,12 +52,31 @@ public class JwtConfig {
         return new NimbusJwtEncoder(jwkSource);
     }
 
-    @Bean
-    public JwtDecoder jwtDecoder() {
+    // Decoder dành cho JwtService
+    // Không kiểm tra Redis whitelist
+    @Bean("jwtServiceDecoder")
+    public JwtDecoder jwtServiceDecoder() {
 
-        NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withSecretKey(getSecretKey())
+        return NimbusJwtDecoder
+                .withSecretKey(getSecretKey())
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
+    }
+
+    // Decoder dành cho Spring Security
+    // Kiểm tra JWT và Redis whitelist
+    @Bean("accessTokenJwtDecoder")
+    public JwtDecoder accessTokenJwtDecoder(
+            JwtRedisTokenValidator jwtRedisTokenValidator) {
+
+        NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder
+                .withSecretKey(getSecretKey())
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+
+        jwtDecoder.setJwtValidator(
+                JwtValidators.createDefaultWithValidators(
+                        jwtRedisTokenValidator));
 
         return jwtDecoder;
     }

@@ -16,6 +16,8 @@ import org.springframework.security.oauth2.server.resource.web.DefaultBearerToke
 import org.springframework.security.oauth2.server.resource.web.access.BearerTokenAccessDeniedHandler;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.core.annotation.Order;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 
 @Configuration
 public class SecurityConfig {
@@ -43,7 +45,9 @@ public class SecurityConfig {
         @Bean
         @Order(2)
         public SecurityFilterChain securityFilterChain(
-                        HttpSecurity http) throws Exception {
+                        HttpSecurity http,
+                        @Qualifier("accessTokenJwtDecoder") JwtDecoder accessTokenJwtDecoder)
+                        throws Exception {
 
                 http
 
@@ -152,8 +156,10 @@ public class SecurityConfig {
                                                                         .resolve(request);
                                                 })
 
-                                                .jwt(jwt -> jwt.jwtAuthenticationConverter(
-                                                                jwtAuthenticationConverter()))
+                                                .jwt(jwt -> jwt
+                                                                .decoder(accessTokenJwtDecoder)
+                                                                .jwtAuthenticationConverter(
+                                                                                jwtAuthenticationConverter()))
 
                                                 .authenticationEntryPoint(
                                                                 new BearerTokenAuthenticationEntryPoint()))
