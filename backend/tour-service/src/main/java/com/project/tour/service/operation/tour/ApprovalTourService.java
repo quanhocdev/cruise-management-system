@@ -1,4 +1,4 @@
-package com.project.tour.service.operation;
+package com.project.tour.service.operation.tour;
 
 import com.project.common.event.TourApprovedEvent;
 import com.project.common.event.TourAssignmentEvent;

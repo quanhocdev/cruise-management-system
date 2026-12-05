@@ -3,7 +3,7 @@ package com.project.tour.controller.admin;
 
 import com.project.tour.dto.request.admin.PolicyRefundRuleRequest;
 import com.project.tour.dto.response.admin.PolicyRefundRuleResponse;
-import com.project.tour.service.policy.PolicyRefundRuleService;
+import com.project.tour.service.admin.policy.PolicyRefundRuleService;
 
 import jakarta.validation.Valid;
 

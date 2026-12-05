@@ -1,4 +1,4 @@
-package com.project.tour.service.tour;
+package com.project.tour.service.passenger;
 
 import com.project.tour.dto.guest.PublicTourDetailResponse;
 import com.project.tour.dto.guest.PublicTourSummaryResponse;
