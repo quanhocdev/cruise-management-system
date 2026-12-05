@@ -2,7 +2,8 @@ package com.project.tour.controller.operation;
 
 import com.project.tour.dto.operation.booking.TourOpenBookingRequest;
 import com.project.tour.dto.scheduler.tour.TourResponse;
-import com.project.tour.service.tour.TourBookingService;
+import com.project.tour.service.operation.booking.TourBookingService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

@@ -1,4 +1,4 @@
-package com.project.tour.service.tour;
+package com.project.tour.service.operation.booking;
 
 import com.project.tour.dto.operation.booking.TourOpenBookingRequest;
 import com.project.tour.dto.scheduler.tour.TourResponse;
