@@ -1,7 +1,8 @@
 package com.project.tour.controller.internal;
 
 import com.project.tour.dto.internal.BookingPackageInfo;
-import com.project.tour.service.operation.TourPackageService;
+import com.project.tour.service.operation.packages.TourPackageService;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

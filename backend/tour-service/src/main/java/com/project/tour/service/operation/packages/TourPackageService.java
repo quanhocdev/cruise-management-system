@@ -1,4 +1,4 @@
-package com.project.tour.service.operation;
+package com.project.tour.service.operation.packages;
 
 import com.project.tour.dto.admin.roomtype.RoomTypeResponse;
 import com.project.tour.dto.internal.BookingPackageInfo;
