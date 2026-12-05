@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.project.tour.dto.route.RouteRequest;
 import com.project.tour.dto.route.RouteResponse;
-import com.project.tour.dto.scheduler.TourRouteResponse;
+import com.project.tour.dto.scheduler.route.TourRouteResponse;
 import com.project.tour.mapper.scheduler.TourRouteMapper;
 import com.project.tour.model.admin.Port;
 import com.project.tour.model.enums.PortStatus;

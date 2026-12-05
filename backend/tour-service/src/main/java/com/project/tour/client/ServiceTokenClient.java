@@ -1,4 +1,4 @@
-package com.project.tour.client.auth;
+package com.project.tour.client;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
