@@ -10,6 +10,7 @@ import com.project.cruise.android.data.dto.convenience.ServiceTourResponse
 import com.project.cruise.android.data.dto.convenience.ServiceUsageResponse
 import com.project.cruise.android.data.repository.convenience.ConvenienceRepository
 import com.project.cruise.android.data.repository.convenience.ProductUsageSubmissionResult
+import com.project.cruise.android.data.repository.convenience.ServiceUsageSubmissionResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,7 @@ data class ConvenienceUsageUiState(
     val lastServiceUsage: ServiceUsageResponse? = null,
 
     val successMessage: String? = null,
+    val isServerConfirmed: Boolean = false,
     val errorMessage: String? = null
 )
 
@@ -90,7 +92,8 @@ class ConvenienceUsageViewModel(
                 isSubmitting = true,
                 lastProductUsage = null,
                 errorMessage = null,
-                successMessage = null
+                successMessage = null,
+                isServerConfirmed = false
             )
 
             try {
@@ -105,6 +108,7 @@ class ConvenienceUsageViewModel(
                         _uiState.value = _uiState.value.copy(
                             lastProductUsage = result.response,
                             successMessage = "Đã ghi nhận sử dụng sản phẩm!",
+                            isServerConfirmed = true,
                             errorMessage = null
                         )
                     }
@@ -112,7 +116,8 @@ class ConvenienceUsageViewModel(
                     ProductUsageSubmissionResult.Queued -> {
                         _uiState.value = _uiState.value.copy(
                             lastProductUsage = null,
-                            successMessage = "Giao dịch đã lưu trên thiết bị, chờ đồng bộ khi có mạng.",
+                            successMessage = "Giao dịch sản phẩm đã lưu trên thiết bị, chờ đồng bộ khi có mạng.",
+                            isServerConfirmed = false,
                             errorMessage = null
                         )
                     }
@@ -146,21 +151,37 @@ class ConvenienceUsageViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 isSubmitting = true,
+                lastServiceUsage = null,
                 errorMessage = null,
-                successMessage = null
+                successMessage = null,
+                isServerConfirmed = false
             )
 
             try {
-                val response = repository.createServiceUsage(
-                    nfcCardUid = nfcCardUid,
-                    serviceTourId = serviceTourId
-                )
+                when (
+                    val result = repository.createServiceUsage(
+                        nfcCardUid = nfcCardUid,
+                        serviceTourId = serviceTourId
+                    )
+                ) {
+                    is ServiceUsageSubmissionResult.Confirmed -> {
+                        _uiState.value = _uiState.value.copy(
+                            lastServiceUsage = result.response,
+                            successMessage = "Đã ghi nhận sử dụng dịch vụ!",
+                            isServerConfirmed = true,
+                            errorMessage = null
+                        )
+                    }
 
-                _uiState.value = _uiState.value.copy(
-                    lastServiceUsage = response,
-                    successMessage = "Đã ghi nhận sử dụng dịch vụ!",
-                    errorMessage = null
-                )
+                    ServiceUsageSubmissionResult.Queued -> {
+                        _uiState.value = _uiState.value.copy(
+                            lastServiceUsage = null,
+                            successMessage = "Giao dịch dịch vụ đã lưu trên thiết bị, chờ đồng bộ khi có mạng.",
+                            isServerConfirmed = false,
+                            errorMessage = null
+                        )
+                    }
+                }
 
             } catch (e: CancellationException) {
                 throw e
@@ -187,7 +208,8 @@ class ConvenienceUsageViewModel(
 
     fun clearSuccess() {
         _uiState.value = _uiState.value.copy(
-            successMessage = null
+            successMessage = null,
+            isServerConfirmed = false
         )
     }
 

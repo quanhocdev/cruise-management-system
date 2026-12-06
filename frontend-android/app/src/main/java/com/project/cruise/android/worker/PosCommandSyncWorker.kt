@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import com.google.gson.Gson
 import com.project.cruise.android.data.auth.TokenManager
 import com.project.cruise.android.data.dto.convenience.ProductUsageRequest
+import com.project.cruise.android.data.dto.convenience.ServiceUsageRequest
 import com.project.cruise.android.data.local.CruiseDatabase
 import com.project.cruise.android.data.network.core.RetrofitClient
 import com.project.cruise.android.data.repository.pos.PosCommandErrors
@@ -38,7 +39,7 @@ class PosCommandSyncWorker(
         val gson = Gson()
         val now = System.currentTimeMillis()
 
-        // Chỉ khôi phục các lệnh SYNCING đã bị treo quá 15 phút.
+        // Khôi phục các lệnh SYNCING bị treo quá 15 phút.
         dao.recoverStaleCommands(
             staleBefore = now - STALE_SYNC_TIMEOUT
         )
@@ -64,31 +65,60 @@ class PosCommandSyncWorker(
             }
 
             try {
-                val request = gson.fromJson(
-                    command.payloadJson,
-                    ProductUsageRequest::class.java
-                )
+                when (command.operation) {
+                    "PRODUCT_USAGE" -> {
+                        val request = gson.fromJson(
+                            command.payloadJson,
+                            ProductUsageRequest::class.java
+                        ) ?: throw IllegalArgumentException(
+                            "Không thể đọc dữ liệu lệnh mua sản phẩm."
+                        )
 
-                requireNotNull(request) {
-                    "Không thể đọc dữ liệu lệnh mua sản phẩm."
+                        require(
+                            request.clientRequestId == command.clientRequestId
+                        ) {
+                            "Mã giao dịch sản phẩm không khớp với dữ liệu đã lưu."
+                        }
+
+                        api.createProductUsage(request)
+                    }
+
+                    "SERVICE_USAGE" -> {
+                        val request = gson.fromJson(
+                            command.payloadJson,
+                            ServiceUsageRequest::class.java
+                        ) ?: throw IllegalArgumentException(
+                            "Không thể đọc dữ liệu lệnh sử dụng dịch vụ."
+                        )
+
+                        require(
+                            request.clientRequestId == command.clientRequestId
+                        ) {
+                            "Mã giao dịch dịch vụ không khớp với dữ liệu đã lưu."
+                        }
+
+                        api.createServiceUsage(request)
+                    }
+
+                    else -> {
+                        throw IllegalArgumentException(
+                            "Loại lệnh POS không được hỗ trợ: ${command.operation}"
+                        )
+                    }
                 }
 
-                require(request.clientRequestId == command.clientRequestId) {
-                    "Mã giao dịch không khớp với dữ liệu đã lưu."
-                }
-
-                api.createProductUsage(request)
-
+                // API xử lý thành công.
                 dao.markConfirmed(command.localId)
 
             } catch (error: CancellationException) {
-                // Không để lệnh đang xử lý bị đánh dấu FAILED khi Worker bị dừng.
+                // Không đánh dấu FAILED khi Worker bị dừng.
                 withContext(NonCancellable) {
                     dao.markPending(
                         localId = command.localId,
                         error = "Đồng bộ bị gián đoạn, sẽ thử lại."
                     )
                 }
+
                 throw error
 
             } catch (error: HttpException) {
@@ -118,6 +148,7 @@ class PosCommandSyncWorker(
                         error = serverMessage
                             ?: "Lỗi HTTP ${error.code()}, sẽ thử đồng bộ lại."
                     )
+
                     shouldRetry = true
                 }
 
@@ -126,6 +157,7 @@ class PosCommandSyncWorker(
                     localId = command.localId,
                     error = "Mất kết nối tới máy chủ."
                 )
+
                 shouldRetry = true
 
             } catch (error: Exception) {
