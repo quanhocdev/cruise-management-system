@@ -1,6 +1,6 @@
 package com.project.chat.listener;
 
-import com.project.chat.service.ConfirmedBookingService;
+import com.project.chat.service.message.ConfirmedBookingService;
 import com.project.common.event.BookingConfirmedEvent;
 
 import org.springframework.kafka.annotation.KafkaListener;
@@ -16,9 +16,7 @@ public class BookingConfirmedListener {
         this.confirmedBookingService = confirmedBookingService;
     }
 
-    @KafkaListener(
-            topics = "booking-confirmed-topic",
-            groupId = "chat-service-group")
+    @KafkaListener(topics = "booking-confirmed-topic", groupId = "chat-service-group")
     public void handleBookingConfirmed(BookingConfirmedEvent event) {
 
         System.out.println("==================================================");

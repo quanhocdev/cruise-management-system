@@ -3,8 +3,8 @@ package com.project.chat.controller;
 
 import com.project.chat.dto.webhook.DialogflowWebhookRequest;
 import com.project.chat.dto.webhook.DialogflowWebhookResponse;
-import com.project.chat.service.webhook.DialogflowWebhookService;
-import com.project.chat.service.webhook.DialogflowWebhookService.WebhookResult;
+import com.project.chat.service.chat.webhook.DialogflowWebhookService;
+import com.project.chat.service.chat.webhook.DialogflowWebhookService.WebhookResult;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;

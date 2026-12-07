@@ -1,4 +1,4 @@
-package com.project.chat.service;
+package com.project.chat.service.message;
 
 import com.project.chat.dto.ConfirmedBookingResponse;
 import com.project.chat.model.ConfirmedBooking;
@@ -46,19 +46,19 @@ public class ConfirmedBookingService {
 
         confirmedBookingRepository.save(booking);
     }
+
     @Transactional(readOnly = true)
-public List<ConfirmedBookingResponse> getMyConfirmedBookings(UUID userId) {
-    return confirmedBookingRepository
-            .findByPrimaryHolderUserIdOrderByConfirmedAtDesc(userId)
-            .stream()
-            .map(booking -> new ConfirmedBookingResponse(
-                    booking.getBookingId(),
-                    booking.getBookingCode(),
-                    booking.getRecipientName(),
-                    booking.getNumberPassengers(),
-                    booking.getTotalAmount(),
-                    booking.getConfirmedAt()
-            ))
-            .toList();
-}
+    public List<ConfirmedBookingResponse> getMyConfirmedBookings(UUID userId) {
+        return confirmedBookingRepository
+                .findByPrimaryHolderUserIdOrderByConfirmedAtDesc(userId)
+                .stream()
+                .map(booking -> new ConfirmedBookingResponse(
+                        booking.getBookingId(),
+                        booking.getBookingCode(),
+                        booking.getRecipientName(),
+                        booking.getNumberPassengers(),
+                        booking.getTotalAmount(),
+                        booking.getConfirmedAt()))
+                .toList();
+    }
 }

@@ -1,8 +1,8 @@
 package com.project.chat.controller;
 
 import com.project.chat.dto.ConfirmedBookingResponse;
-import com.project.chat.service.ConfirmedBookingService;
 import com.project.chat.security.JwtUserUtil;
+import com.project.chat.service.message.ConfirmedBookingService;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

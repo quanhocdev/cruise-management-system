@@ -1,5 +1,5 @@
 
-package com.project.chat.service.webhook;
+package com.project.chat.service.chat.webhook;
 
 import com.project.chat.client.TourClient;
 import com.project.chat.dto.internal.TourPriceSearchResponse;
