@@ -1,4 +1,4 @@
-package com.project.tour.service.route;
+package com.project.tour.service.helper.route;
 
 import com.project.tour.dto.route.TourRouteLegResponse;
 import com.project.tour.dto.route.TourRouteOverviewResponse;

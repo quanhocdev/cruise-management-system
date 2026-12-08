@@ -4,8 +4,9 @@ import com.project.tour.dto.route.RouteRequest;
 import com.project.tour.dto.route.RouteResponse;
 import com.project.tour.dto.route.TourRouteLegResponse;
 import com.project.tour.dto.route.TourRouteOverviewResponse;
-import com.project.tour.service.route.RouteService;
-import com.project.tour.service.route.TourRouteQueryService;
+import com.project.tour.service.helper.route.RouteService;
+import com.project.tour.service.helper.route.TourRouteQueryService;
+
 import java.util.List;
 import java.util.UUID;
 import jakarta.validation.Valid;

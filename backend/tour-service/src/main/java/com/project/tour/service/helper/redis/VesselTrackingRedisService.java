@@ -1,4 +1,4 @@
-package com.project.tour.service.redis;
+package com.project.tour.service.helper.redis;
 
 import com.project.tour.dto.VesselPositionDto;
 import com.fasterxml.jackson.databind.ObjectMapper;

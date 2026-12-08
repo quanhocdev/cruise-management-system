@@ -1,13 +1,13 @@
 package com.project.tour.service.operation.packages;
 
-import com.project.tour.service.redis.TourRedisService;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+
+import com.project.tour.service.helper.redis.TourRedisService;
 
 /**
  * Chỉ chạy SAU KHI DB commit thành công.

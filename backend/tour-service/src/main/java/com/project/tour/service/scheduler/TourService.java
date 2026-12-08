@@ -14,7 +14,7 @@ import com.project.tour.model.operation.TourPackage;
 import com.project.tour.model.scheduler.Tour;
 import com.project.tour.repository.scheduler.TourRepository;
 import com.project.tour.repository.tour.TourPackageRepository;
-import com.project.tour.service.redis.TourRedisService;
+import com.project.tour.service.helper.redis.TourRedisService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
