@@ -13,6 +13,7 @@ import com.google.gson.Gson
 import com.project.cruise.android.data.auth.TokenManager
 import com.project.cruise.android.data.dto.convenience.ProductUsageRequest
 import com.project.cruise.android.data.dto.convenience.ServiceUsageRequest
+import com.project.cruise.android.data.dto.onboard.ActivityCruiseUsageRequest
 import com.project.cruise.android.data.local.CruiseDatabase
 import com.project.cruise.android.data.network.core.RetrofitClient
 import com.project.cruise.android.data.repository.pos.PosCommandErrors
@@ -32,9 +33,15 @@ class PosCommandSyncWorker(
             .getInstance(applicationContext)
             .posCommandDao()
 
-        val api = RetrofitClient.createConvenienceApiService(
-            TokenManager(applicationContext)
-        )
+        val tokenManager = TokenManager(applicationContext)
+
+        // API dành cho Product và Service.
+        val convenienceApi =
+            RetrofitClient.createConvenienceApiService(tokenManager)
+
+        // API dành cho ActivityCruiseUsage.
+        val onboardApi =
+            RetrofitClient.createOnboardApiService(tokenManager)
 
         val gson = Gson()
         val now = System.currentTimeMillis()
@@ -57,7 +64,7 @@ class PosCommandSyncWorker(
                 return Result.retry()
             }
 
-            // Atomic claim: tránh hai worker cùng gửi một lệnh.
+            // Atomic claim: tránh hai Worker cùng gửi một lệnh.
             val claimed = dao.claimForSync(command.localId)
 
             if (claimed == 0) {
@@ -66,6 +73,7 @@ class PosCommandSyncWorker(
 
             try {
                 when (command.operation) {
+
                     "PRODUCT_USAGE" -> {
                         val request = gson.fromJson(
                             command.payloadJson,
@@ -80,7 +88,7 @@ class PosCommandSyncWorker(
                             "Mã giao dịch sản phẩm không khớp với dữ liệu đã lưu."
                         }
 
-                        api.createProductUsage(request)
+                        convenienceApi.createProductUsage(request)
                     }
 
                     "SERVICE_USAGE" -> {
@@ -97,7 +105,24 @@ class PosCommandSyncWorker(
                             "Mã giao dịch dịch vụ không khớp với dữ liệu đã lưu."
                         }
 
-                        api.createServiceUsage(request)
+                        convenienceApi.createServiceUsage(request)
+                    }
+
+                    "ACTIVITY_CRUISE_USAGE" -> {
+                        val request = gson.fromJson(
+                            command.payloadJson,
+                            ActivityCruiseUsageRequest::class.java
+                        ) ?: throw IllegalArgumentException(
+                            "Không thể đọc dữ liệu lệnh sử dụng hoạt động trên tàu."
+                        )
+
+                        require(
+                            request.clientRequestId == command.clientRequestId
+                        ) {
+                            "Mã giao dịch hoạt động trên tàu không khớp với dữ liệu đã lưu."
+                        }
+
+                        onboardApi.createActivityCruiseUsage(request)
                     }
 
                     else -> {

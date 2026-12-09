@@ -1,3 +1,4 @@
+
 package com.project.cruise.android.viewmodel.onboard
 
 import android.app.Application
@@ -5,7 +6,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.project.cruise.android.data.dto.onboard.ActivityCruiseTourResponse
 import com.project.cruise.android.data.dto.onboard.ActivityCruiseUsageResponse
+import com.project.cruise.android.data.repository.onboard.ActivityCruiseUsageSubmissionResult
 import com.project.cruise.android.data.repository.onboard.OnboardRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +21,8 @@ data class OnboardUsageUiState(
     val selectedActivity: ActivityCruiseTourResponse? = null,
     val lastUsage: ActivityCruiseUsageResponse? = null,
     val successMessage: String? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val isServerConfirmed: Boolean = false
 )
 
 class OnboardUsageViewModel(
@@ -45,6 +49,8 @@ class OnboardUsageViewModel(
                     activities = activities,
                     errorMessage = null
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
@@ -55,9 +61,7 @@ class OnboardUsageViewModel(
         }
     }
 
-    fun selectActivity(
-        activity: ActivityCruiseTourResponse
-    ) {
+    fun selectActivity(activity: ActivityCruiseTourResponse) {
         _uiState.value = _uiState.value.copy(
             selectedActivity = activity,
             errorMessage = null
@@ -82,28 +86,46 @@ class OnboardUsageViewModel(
             _uiState.value = _uiState.value.copy(
                 isSubmitting = true,
                 errorMessage = null,
-                successMessage = null
+                successMessage = null,
+                isServerConfirmed = false
             )
 
             try {
-                val response =
-                    repository.createActivityCruiseUsage(
+                when (
+                    val result = repository.createActivityCruiseUsage(
                         nfcCardUid = nfcCardUid,
                         activityCruiseTourId = activityCruiseTourId
                     )
+                ) {
+                    is ActivityCruiseUsageSubmissionResult.Confirmed -> {
+                        _uiState.value = _uiState.value.copy(
+                            isSubmitting = false,
+                            lastUsage = result.response,
+                            successMessage = "Đã ghi nhận tham gia hoạt động!",
+                            errorMessage = null,
+                            isServerConfirmed = true
+                        )
+                    }
 
-                _uiState.value = _uiState.value.copy(
-                    isSubmitting = false,
-                    lastUsage = response,
-                    successMessage =
-                        "Đã ghi nhận tham gia hoạt động!",
-                    errorMessage = null
-                )
+                    ActivityCruiseUsageSubmissionResult.Queued -> {
+                        _uiState.value = _uiState.value.copy(
+                            isSubmitting = false,
+                            lastUsage = null,
+                            successMessage =
+                                "Giao dịch đã được lưu trên thiết bị và sẽ tự động đồng bộ khi có kết nối.",
+                            errorMessage = null,
+                            isServerConfirmed = false
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isSubmitting = false,
                     errorMessage = e.message
-                        ?: "Không thể ghi nhận tham gia hoạt động"
+                        ?: "Không thể ghi nhận tham gia hoạt động",
+                    isServerConfirmed = false
                 )
             }
         }
@@ -117,7 +139,8 @@ class OnboardUsageViewModel(
 
     fun clearSuccess() {
         _uiState.value = _uiState.value.copy(
-            successMessage = null
+            successMessage = null,
+            isServerConfirmed = false
         )
     }
 

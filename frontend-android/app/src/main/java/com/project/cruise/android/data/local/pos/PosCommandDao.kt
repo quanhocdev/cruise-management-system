@@ -28,12 +28,16 @@ interface PosCommandDao {
     suspend fun findByClientRequestId(clientRequestId: String): PosCommandEntity?
 
     /**
-     * Lấy các lệnh Product và Service đang chờ đồng bộ.
+     * Lấy các lệnh Product, Service và Activity đang chờ đồng bộ.
      */
     @Query("""
         SELECT * FROM pos_commands
         WHERE status = 'PENDING_SYNC'
-          AND operation IN ('PRODUCT_USAGE', 'SERVICE_USAGE')
+          AND operation IN (
+              'PRODUCT_USAGE',
+              'SERVICE_USAGE',
+              'ACTIVITY_CRUISE_USAGE'
+          )
         ORDER BY createdAt ASC
     """)
     suspend fun findWaitingForSync(): List<PosCommandEntity>
@@ -64,7 +68,11 @@ interface PosCommandDao {
             updatedAt = :updatedAt,
             lastError = 'Khôi phục lệnh đồng bộ bị gián đoạn'
         WHERE status = 'SYNCING'
-          AND operation IN ('PRODUCT_USAGE', 'SERVICE_USAGE')
+          AND operation IN (
+              'PRODUCT_USAGE',
+              'SERVICE_USAGE',
+              'ACTIVITY_CRUISE_USAGE'
+          )
     """)
     suspend fun recoverInterruptedCommands(
         updatedAt: Long = System.currentTimeMillis()
@@ -129,7 +137,11 @@ interface PosCommandDao {
             updatedAt = :updatedAt,
             lastError = 'Khôi phục lệnh đồng bộ bị gián đoạn'
         WHERE status = 'SYNCING'
-          AND operation IN ('PRODUCT_USAGE', 'SERVICE_USAGE')
+          AND operation IN (
+              'PRODUCT_USAGE',
+              'SERVICE_USAGE',
+              'ACTIVITY_CRUISE_USAGE'
+          )
           AND updatedAt < :staleBefore
     """)
     suspend fun recoverStaleCommands(

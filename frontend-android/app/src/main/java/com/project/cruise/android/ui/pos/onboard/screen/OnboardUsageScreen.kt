@@ -33,7 +33,11 @@ fun OnboardUsageScreen(
         mutableStateOf<ActivityCruiseTourResponse?>(null)
     }
 
-    SuccessSoundEffect(uiState.successMessage) { viewModel.clearSuccess() }
+    SuccessSoundEffect(
+        successMessage = uiState.successMessage,
+        onFinished = { viewModel.clearSuccess() },
+        playSound = uiState.isServerConfirmed
+    )
 
     LaunchedEffect(tourId) {
         selectedActivity = null
