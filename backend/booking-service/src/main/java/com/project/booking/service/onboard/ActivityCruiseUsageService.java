@@ -1,20 +1,18 @@
+
 package com.project.booking.service.onboard;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.project.booking.dto.onboard.ActivityCruiseUsageManagementResponse;
 import com.project.booking.dto.onboard.ActivityCruiseUsageRequest;
 import com.project.booking.dto.onboard.ActivityCruiseUsageResponse;
 
-import java.util.List;
-
 public interface ActivityCruiseUsageService {
 
-        // ActivityCruiseUsageResponse createForPassenger(Long passengerId,
-        // java.util.UUID targetId, java.util.UUID requestId);
-
         ActivityCruiseUsageResponse create(
-                        ActivityCruiseUsageRequest request);
+                        ActivityCruiseUsageRequest request,
+                        UUID actorId);
 
         List<ActivityCruiseUsageResponse> getByBookingPassengerId(
                         Long bookingPassengerId);

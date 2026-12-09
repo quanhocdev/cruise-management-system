@@ -164,4 +164,11 @@ public class ActivityCruiseValidator {
                         "Trạng thái ActivityCruiseTour không hợp lệ: " + status);
         }
     }
+
+    public BookingPassenger validateAndGetPassengerForUpdate(String nfcCardUid) {
+        return bookingPassengerRepository.findByNfcCardUidForUpdate(nfcCardUid)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Không tìm thấy hành khách với NFC card UID: " + nfcCardUid));
+    }
 }

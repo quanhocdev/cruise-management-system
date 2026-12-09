@@ -1,3 +1,4 @@
+
 package com.project.booking.dto.onboard;
 
 import jakarta.validation.constraints.NotBlank;
@@ -7,9 +8,11 @@ import java.util.UUID;
 
 public record ActivityCruiseUsageRequest(
 
-        @NotBlank(message = "NFC card UID không được để trống") String nfcCardUid,
+                @NotBlank(message = "NFC card UID không được để trống") String nfcCardUid,
 
-        @NotNull(message = "Activity cruise tour ID không được để trống") UUID activityCruiseTourId
+                @NotNull(message = "Activity cruise tour ID không được để trống") UUID activityCruiseTourId,
+
+                @NotNull(message = "Client request ID không được để trống") UUID clientRequestId
 
 ) {
 }
