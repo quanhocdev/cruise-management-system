@@ -67,7 +67,8 @@ public class ActivityCruiseUsageServiceImpl
         @Override
         @Transactional
         public ActivityCruiseUsageResponse create(
-                        ActivityCruiseUsageRequest request) {
+                        ActivityCruiseUsageRequest request,
+                        UUID actorId) {
 
                 // 1. Validate hành khách bằng NFC
                 BookingPassenger bookingPassenger = activityCruiseValidator

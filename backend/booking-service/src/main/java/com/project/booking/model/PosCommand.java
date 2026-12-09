@@ -48,6 +48,9 @@ public class PosCommand {
     @Column(name = "activity_cruise_usage_id")
     private Long activityCruiseUsageId;
 
+    @Column(name = "activity_visit_usage_id")
+    private Long activityVisitUsageId;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -147,6 +150,14 @@ public class PosCommand {
 
     public void setActivityCruiseUsageId(Long activityCruiseUsageId) {
         this.activityCruiseUsageId = activityCruiseUsageId;
+    }
+
+    public Long getActivityVisitUsageId() {
+        return activityVisitUsageId;
+    }
+
+    public void setActivityVisitUsageId(Long activityVisitUsageId) {
+        this.activityVisitUsageId = activityVisitUsageId;
     }
 
     public LocalDateTime getCreatedAt() {
