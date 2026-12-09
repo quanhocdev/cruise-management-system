@@ -27,24 +27,21 @@ interface PosCommandDao {
     """)
     suspend fun findByClientRequestId(clientRequestId: String): PosCommandEntity?
 
-    /**
-     * Lấy các lệnh Product, Service và Activity đang chờ đồng bộ.
-     */
+    // Lấy lệnh của cả 4 loại hình đang chờ đồng bộ.
     @Query("""
         SELECT * FROM pos_commands
         WHERE status = 'PENDING_SYNC'
           AND operation IN (
               'PRODUCT_USAGE',
               'SERVICE_USAGE',
-              'ACTIVITY_CRUISE_USAGE'
+              'ACTIVITY_CRUISE_USAGE',
+              'ACTIVITY_VISIT_USAGE'
           )
         ORDER BY createdAt ASC
     """)
     suspend fun findWaitingForSync(): List<PosCommandEntity>
 
-    /**
-     * Chuyển PENDING_SYNC sang SYNCING một cách atomic.
-     */
+    // Chuyển PENDING_SYNC sang SYNCING một cách atomic.
     @Query("""
         UPDATE pos_commands
         SET status = 'SYNCING',
@@ -59,9 +56,7 @@ interface PosCommandDao {
         updatedAt: Long = System.currentTimeMillis()
     ): Int
 
-    /**
-     * Khôi phục các lệnh SYNCING bị bỏ dở.
-     */
+    // Khôi phục các lệnh SYNCING bị bỏ dở.
     @Query("""
         UPDATE pos_commands
         SET status = 'PENDING_SYNC',
@@ -71,7 +66,8 @@ interface PosCommandDao {
           AND operation IN (
               'PRODUCT_USAGE',
               'SERVICE_USAGE',
-              'ACTIVITY_CRUISE_USAGE'
+              'ACTIVITY_CRUISE_USAGE',
+              'ACTIVITY_VISIT_USAGE'
           )
     """)
     suspend fun recoverInterruptedCommands(
@@ -128,9 +124,7 @@ interface PosCommandDao {
     """)
     fun observeAll(): Flow<List<PosCommandEntity>>
 
-    /**
-     * Khôi phục lệnh bị kẹt SYNCING quá lâu.
-     */
+    // Khôi phục lệnh bị kẹt SYNCING quá lâu.
     @Query("""
         UPDATE pos_commands
         SET status = 'PENDING_SYNC',
@@ -140,7 +134,8 @@ interface PosCommandDao {
           AND operation IN (
               'PRODUCT_USAGE',
               'SERVICE_USAGE',
-              'ACTIVITY_CRUISE_USAGE'
+              'ACTIVITY_CRUISE_USAGE',
+              'ACTIVITY_VISIT_USAGE'
           )
           AND updatedAt < :staleBefore
     """)

@@ -1,3 +1,4 @@
+
 package com.project.cruise.android.viewmodel.shore
 
 import android.app.Application
@@ -6,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.project.cruise.android.data.dto.shore.ActivityVisitTourResponse
 import com.project.cruise.android.data.dto.shore.ActivityVisitUsageResponse
 import com.project.cruise.android.data.repository.shore.ShoreRepository
+import com.project.cruise.android.data.repository.shore.ActivityVisitUsageSubmissionResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,6 +49,8 @@ class ShoreUsageViewModel(
                     activities = activities,
                     errorMessage = null
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
@@ -87,19 +92,35 @@ class ShoreUsageViewModel(
             )
 
             try {
-                val response =
+                val result =
                     repository.createActivityVisitUsage(
                         nfcCardUid = nfcCardUid,
                         visitTourId = visitTourId
                     )
 
-                _uiState.value = _uiState.value.copy(
-                    isSubmitting = false,
-                    lastUsage = response,
-                    successMessage =
-                        "Đã ghi nhận tham gia hoạt động tham quan!",
-                    errorMessage = null
-                )
+                when (result) {
+                    is ActivityVisitUsageSubmissionResult.Confirmed -> {
+                        _uiState.value = _uiState.value.copy(
+                            isSubmitting = false,
+                            lastUsage = result.response,
+                            successMessage =
+                                "Đã ghi nhận tham gia hoạt động tham quan!",
+                            errorMessage = null
+                        )
+                    }
+
+                    is ActivityVisitUsageSubmissionResult.Queued -> {
+                        _uiState.value = _uiState.value.copy(
+                            isSubmitting = false,
+                            lastUsage = null,
+                            successMessage =
+                                "Đã lưu giao dịch trên thiết bị. Hệ thống sẽ tự động đồng bộ khi có kết nối mạng.",
+                            errorMessage = null
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isSubmitting = false,

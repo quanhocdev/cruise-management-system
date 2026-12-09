@@ -22,6 +22,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.IOException
+import com.project.cruise.android.data.dto.shore.ActivityVisitUsageRequest
 
 class PosCommandSyncWorker(
     appContext: Context,
@@ -42,6 +43,10 @@ class PosCommandSyncWorker(
         // API dành cho ActivityCruiseUsage.
         val onboardApi =
             RetrofitClient.createOnboardApiService(tokenManager)
+
+
+        val shoreApi =
+            RetrofitClient.createShoreApiService(tokenManager)
 
         val gson = Gson()
         val now = System.currentTimeMillis()
@@ -123,6 +128,23 @@ class PosCommandSyncWorker(
                         }
 
                         onboardApi.createActivityCruiseUsage(request)
+                    }
+
+                    "ACTIVITY_VISIT_USAGE" -> {
+                        val request = gson.fromJson(
+                            command.payloadJson,
+                            ActivityVisitUsageRequest::class.java
+                        ) ?: throw IllegalArgumentException(
+                            "Không thể đọc dữ liệu lệnh sử dụng hoạt động tham quan."
+                        )
+
+                        require(
+                            request.clientRequestId == command.clientRequestId
+                        ) {
+                            "Mã giao dịch hoạt động tham quan không khớp với dữ liệu đã lưu."
+                        }
+
+                        shoreApi.createActivityVisitUsage(request)
                     }
 
                     else -> {
