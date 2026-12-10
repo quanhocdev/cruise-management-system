@@ -99,6 +99,7 @@ public class AuthController {
     public ResponseEntity<Map<String, String>> refresh(
             HttpServletRequest request,
             HttpServletResponse response) {
+
         String refreshToken = CookieUtil.getCookieValue(request, CookieUtil.REFRESH_TOKEN_COOKIE_NAME);
 
         if (refreshToken == null) {

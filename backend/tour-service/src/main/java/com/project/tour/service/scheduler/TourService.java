@@ -2,10 +2,10 @@
 package com.project.tour.service.scheduler;
 
 import com.project.tour.dto.scheduler.tour.CreateTourRequest;
-import com.project.tour.dto.scheduler.CreateTourWithRouteRequest;
-import com.project.tour.dto.scheduler.CreateTourWithRouteResponse;
 import com.project.tour.dto.scheduler.tour.TourResponse;
-import com.project.tour.dto.scheduler.TourRouteResponse;
+import com.project.tour.dto.scheduler.route.CreateTourWithRouteRequest;
+import com.project.tour.dto.scheduler.route.CreateTourWithRouteResponse;
+import com.project.tour.dto.scheduler.route.TourRouteResponse;
 import com.project.tour.dto.scheduler.tour.UpdateTourRequest;
 import com.project.tour.exception.AppException;
 import com.project.tour.mapper.scheduler.TourMapper;
@@ -14,7 +14,7 @@ import com.project.tour.model.operation.TourPackage;
 import com.project.tour.model.scheduler.Tour;
 import com.project.tour.repository.scheduler.TourRepository;
 import com.project.tour.repository.tour.TourPackageRepository;
-import com.project.tour.service.redis.TourRedisService;
+import com.project.tour.service.helper.redis.TourRedisService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

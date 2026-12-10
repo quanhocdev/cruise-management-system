@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import com.project.booking.dto.passenger.PassengerRequest;
 import com.project.booking.dto.passenger.PassengerResponse;
-import com.project.booking.service.passenger.PassengerService;
+import com.project.booking.service.passenger.passenger.PassengerService;
 
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;

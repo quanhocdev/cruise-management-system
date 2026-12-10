@@ -2,7 +2,8 @@ package com.project.tour.controller.guest;
 
 import com.project.tour.dto.guest.PublicTourDetailResponse;
 import com.project.tour.dto.guest.PublicTourSummaryResponse;
-import com.project.tour.service.tour.PublicTourService;
+import com.project.tour.service.passenger.PublicTourService;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 

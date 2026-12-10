@@ -43,7 +43,11 @@ fun ConvenienceUsageScreen(
 
     val isProduct = selectedType == ConvenienceUsageType.PRODUCT
 
-    SuccessSoundEffect(uiState.successMessage) { viewModel.clearSuccess() }
+    SuccessSoundEffect(
+        successMessage = uiState.successMessage,
+        onFinished = { viewModel.clearSuccess() },
+        playSound = uiState.isServerConfirmed
+    )
 
     LaunchedEffect(tourId) {
         viewModel.loadConvenienceTours(tourId)

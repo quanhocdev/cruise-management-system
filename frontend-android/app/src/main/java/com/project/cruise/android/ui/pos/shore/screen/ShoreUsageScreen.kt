@@ -1,3 +1,4 @@
+
 package com.project.cruise.android.ui.pos.shore.screen
 
 import androidx.compose.runtime.Composable
@@ -33,10 +34,16 @@ fun ShoreUsageScreen(
         mutableStateOf<ActivityVisitTourResponse?>(null)
     }
 
-    SuccessSoundEffect(uiState.successMessage) { viewModel.clearSuccess() }
+    SuccessSoundEffect(
+        successMessage = uiState.successMessage,
+        onFinished = {
+            viewModel.clearSuccess()
+        }
+    )
 
     LaunchedEffect(tourId) {
         selectedActivity = null
+        viewModel.clearSelection()
         viewModel.clearError()
         viewModel.loadActivities(tourId)
     }
@@ -49,7 +56,9 @@ fun ShoreUsageScreen(
         isSubmitting = uiState.isSubmitting,
         errorMessage = uiState.errorMessage,
         successMessage = uiState.successMessage,
-        confirmEnabled = selectedActivity != null && !uiState.isLoading,
+        confirmEnabled = selectedActivity != null &&
+                !uiState.isLoading &&
+                !uiState.isSubmitting,
         onConfirm = {
             selectedActivity?.let { activity ->
                 viewModel.createUsage(
@@ -71,7 +80,10 @@ fun ShoreUsageScreen(
             ShoreActivityVisitCard(
                 activity = activity,
                 selected = selectedActivity?.id == activity.id,
-                onClick = { selectedActivity = activity }
+                onClick = {
+                    selectedActivity = activity
+                    viewModel.selectActivity(activity)
+                }
             )
         }
     }

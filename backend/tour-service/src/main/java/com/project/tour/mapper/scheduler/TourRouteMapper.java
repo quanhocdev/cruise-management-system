@@ -1,6 +1,6 @@
 package com.project.tour.mapper.scheduler;
 
-import com.project.tour.dto.scheduler.TourRouteResponse;
+import com.project.tour.dto.scheduler.route.TourRouteResponse;
 import com.project.tour.model.scheduler.TourRoute;
 
 public final class TourRouteMapper {

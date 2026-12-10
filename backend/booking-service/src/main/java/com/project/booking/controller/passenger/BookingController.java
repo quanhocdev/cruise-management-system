@@ -5,7 +5,7 @@ import com.project.booking.dto.booking.BookingResponse;
 import com.project.booking.dto.booking.CreateBookingRequest;
 import com.project.booking.dto.booking.PassengerBookedTourResponse;
 import com.project.booking.dto.booking.PassengerTourTrackingResponse;
-import com.project.booking.service.passenger.BookingService;
+import com.project.booking.service.passenger.booking.BookingService;
 import com.project.booking.service.queue.BookingQueueManager;
 import com.project.booking.service.queue.BookingQueueTask;
 

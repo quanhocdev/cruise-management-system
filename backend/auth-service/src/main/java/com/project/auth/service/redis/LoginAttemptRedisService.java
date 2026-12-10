@@ -1,4 +1,3 @@
-
 package com.project.auth.service.redis;
 
 import java.nio.charset.StandardCharsets;
@@ -9,6 +8,7 @@ import java.util.HexFormat;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.http.HttpStatus;
@@ -20,6 +20,8 @@ import com.project.auth.exception.AppException;
 public class LoginAttemptRedisService {
 
     private final StringRedisTemplate redisTemplate;
+    private final DefaultRedisScript<Long> incrementWithTtlScript;
+    private final DefaultRedisScript<Long> recordFailureScript;
 
     @Value("${security.login.account.max-failures:5}")
     private int maxFailures;
@@ -36,42 +38,23 @@ public class LoginAttemptRedisService {
     @Value("${security.login.ip.window:1m}")
     private Duration ipWindow;
 
-    // Tăng bộ đếm và đặt TTL trong cùng một thao tác Redis.
-    private static final DefaultRedisScript<Long> INCREMENT_WITH_TTL = new DefaultRedisScript<>(
-            "local count = redis.call('INCR', KEYS[1]) " +
-                    "if count == 1 then " +
-                    "  redis.call('PEXPIRE', KEYS[1], ARGV[1]) " +
-                    "end " +
-                    "return count",
-            Long.class);
-
-    // Ghi nhận lần đăng nhập sai và khóa tài khoản ngay khi đạt ngưỡng.
-    private static final DefaultRedisScript<Long> RECORD_FAILURE = new DefaultRedisScript<>(
-            "local count = redis.call('INCR', KEYS[1]) " +
-                    "if count == 1 then " +
-                    "  redis.call('PEXPIRE', KEYS[1], ARGV[1]) " +
-                    "end " +
-                    "if count >= tonumber(ARGV[2]) then " +
-                    "  redis.call('SET', KEYS[2], '1', 'PX', ARGV[3]) " +
-                    "  redis.call('DEL', KEYS[1]) " +
-                    "  return tonumber(ARGV[2]) " +
-                    "end " +
-                    "return count",
-            Long.class);
-
     public LoginAttemptRedisService(StringRedisTemplate redisTemplate) {
         this.redisTemplate = redisTemplate;
+
+        this.incrementWithTtlScript = new DefaultRedisScript<>();
+        this.incrementWithTtlScript.setLocation(new ClassPathResource("redis/increment_with_ttl.lua"));
+        this.incrementWithTtlScript.setResultType(Long.class);
+
+        this.recordFailureScript = new DefaultRedisScript<>();
+        this.recordFailureScript.setLocation(new ClassPathResource("redis/record_failure.lua"));
+        this.recordFailureScript.setResultType(Long.class);
     }
 
-    /**
-     * Kiểm tra giới hạn request đăng nhập theo IP.
-     * Mỗi request đến bước này đều được tính, kể cả đăng nhập đúng.
-     */
     public void checkIpRateLimit(String clientIp) {
         String key = "auth:login:rate:ip:" + hash(normalizeIp(clientIp));
 
         Long count = redisTemplate.execute(
-                INCREMENT_WITH_TTL,
+                incrementWithTtlScript,
                 List.of(key),
                 String.valueOf(ipWindow.toMillis()));
 
@@ -88,9 +71,6 @@ public class LoginAttemptRedisService {
         }
     }
 
-    /**
-     * Kiểm tra tài khoản có đang bị khóa đăng nhập hay không.
-     */
     public void checkAccountLock(String username) {
         String lockKey = lockKey(username);
 
@@ -101,15 +81,12 @@ public class LoginAttemptRedisService {
         }
     }
 
-    /**
-     * Chỉ gọi khi username tồn tại và mật khẩu không đúng.
-     */
     public void recordFailedLogin(String username) {
         String failKey = failureKey(username);
         String lockedKey = lockKey(username);
 
         Long count = redisTemplate.execute(
-                RECORD_FAILURE,
+                recordFailureScript,
                 List.of(failKey, lockedKey),
                 String.valueOf(failureWindow.toMillis()),
                 String.valueOf(maxFailures),
@@ -128,10 +105,6 @@ public class LoginAttemptRedisService {
         }
     }
 
-    /**
-     * Xóa bộ đếm sai sau khi đăng nhập thành công hoàn toàn.
-     * Không xóa bộ giới hạn IP ở đây.
-     */
     public void clearFailedLogins(String username) {
         redisTemplate.delete(failureKey(username));
     }

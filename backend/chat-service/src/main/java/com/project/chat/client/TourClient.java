@@ -2,7 +2,8 @@
 package com.project.chat.client;
 
 import com.project.chat.dto.internal.TourPriceSearchResponse;
-
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
@@ -33,6 +34,8 @@ public class TourClient {
                 this.tourScope = tourScope;
         }
 
+        @Retry(name = "tourService")
+        @CircuitBreaker(name = "tourService")
         public List<TourPriceSearchResponse> searchReadyToursByMinimumPrice(
                         BigDecimal minPrice,
                         int limit) {
@@ -47,6 +50,8 @@ public class TourClient {
                                 limit);
         }
 
+        @Retry(name = "tourService")
+        @CircuitBreaker(name = "tourService")
         public List<TourPriceSearchResponse> searchReadyToursByMaximumPrice(
                         BigDecimal maxPrice,
                         int limit) {
@@ -61,6 +66,8 @@ public class TourClient {
                                 limit);
         }
 
+        @Retry(name = "tourService")
+        @CircuitBreaker(name = "tourService")
         public List<TourPriceSearchResponse> searchReadyToursByPriceRange(
                         BigDecimal minPrice,
                         BigDecimal maxPrice,
@@ -95,6 +102,8 @@ public class TourClient {
         /**
          * Tìm tour READY theo nhiều tiêu chí.
          */
+        @Retry(name = "tourService")
+        @CircuitBreaker(name = "tourService")
         public List<TourPriceSearchResponse> searchReadyToursByCriteria(
                         BigDecimal minPrice,
                         BigDecimal maxPrice,
@@ -104,10 +113,7 @@ public class TourClient {
                         Integer year,
                         int limit) {
 
-                if (limit < 1 || limit > 10) {
-                        throw new IllegalArgumentException(
-                                        "Tour search limit must be between 1 and 10");
-                }
+                validateLimit(limit);
 
                 String accessToken = serviceTokenClient.getAccessToken(tourScope);
 
@@ -156,10 +162,18 @@ public class TourClient {
         /**
          * Giữ overload cũ để không ảnh hưởng các nơi đang gọi phương thức này.
          */
+        @Retry(name = "tourService")
+        @CircuitBreaker(name = "tourService")
         public List<TourPriceSearchResponse> searchReadyToursByMinimumPrice(
                         BigDecimal minPrice) {
 
-                return searchReadyToursByMinimumPrice(minPrice, 3);
+                validatePrice(minPrice, "Minimum price");
+
+                return executeSearch(
+                                "/internal/tours/search-by-min-price",
+                                minPrice,
+                                null,
+                                3);
         }
 
         private List<TourPriceSearchResponse> executeSearch(

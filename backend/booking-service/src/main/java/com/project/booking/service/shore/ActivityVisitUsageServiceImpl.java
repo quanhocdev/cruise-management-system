@@ -1,3 +1,4 @@
+
 package com.project.booking.service.shore;
 
 import com.project.booking.client.VisitTourClient;
@@ -9,14 +10,16 @@ import com.project.booking.dto.shore.ActivityVisitUsageManagementResponse;
 import com.project.booking.dto.shore.ActivityVisitUsageRequest;
 import com.project.booking.exception.AppException;
 import com.project.booking.kafka.ActivityVisitCompletedEventProducer;
-import com.project.booking.mapper.ActivityVisitUsageMapper;
-import com.project.booking.mapper.ActivityVisitUsageManagementMapper;
+import com.project.booking.mapper.usage.ActivityVisitUsageManagementMapper;
+import com.project.booking.mapper.usage.ActivityVisitUsageMapper;
 import com.project.booking.model.ActivityVisitUsage;
 import com.project.booking.model.BenefitConsumption;
 import com.project.booking.model.Booking;
 import com.project.booking.model.BookingPassenger;
+import com.project.booking.model.PosCommand;
 import com.project.booking.repository.ActivityVisitUsageRepository;
 import com.project.booking.repository.BookingPassengerRepository;
+import com.project.booking.repository.PosCommandRepository;
 import com.project.booking.service.common.benefit.BenefitConsumptionService;
 import com.project.booking.service.common.pricing.PricingCalculator;
 import com.project.booking.service.common.pricing.PricingResult;
@@ -25,7 +28,12 @@ import com.project.common.event.ActivityVisitCompletedEvent;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,6 +44,7 @@ import java.util.stream.Collectors;
 public class ActivityVisitUsageServiceImpl implements ActivityVisitUsageService {
 
         private static final int DEFAULT_QUANTITY = 1;
+        private static final String OPERATION = "ACTIVITY_VISIT_USAGE";
 
         private final ActivityVisitUsageRepository activityVisitUsageRepository;
         private final ActivityVisitUsageMapper activityVisitUsageMapper;
@@ -47,6 +56,7 @@ public class ActivityVisitUsageServiceImpl implements ActivityVisitUsageService 
         private final VisitTourManagementClient visitTourManagementClient;
         private final ActivityVisitUsageManagementMapper activityVisitUsageManagementMapper;
         private final ActivityVisitCompletedEventProducer activityVisitCompletedEventProducer;
+        private final PosCommandRepository posCommandRepository;
 
         public ActivityVisitUsageServiceImpl(
                         ActivityVisitUsageRepository activityVisitUsageRepository,
@@ -58,7 +68,8 @@ public class ActivityVisitUsageServiceImpl implements ActivityVisitUsageService 
                         BenefitConsumptionService benefitConsumptionService,
                         VisitTourManagementClient visitTourManagementClient,
                         ActivityVisitUsageManagementMapper activityVisitUsageManagementMapper,
-                        ActivityVisitCompletedEventProducer activityVisitCompletedEventProducer) {
+                        ActivityVisitCompletedEventProducer activityVisitCompletedEventProducer,
+                        PosCommandRepository posCommandRepository) {
 
                 this.activityVisitUsageRepository = activityVisitUsageRepository;
                 this.activityVisitUsageMapper = activityVisitUsageMapper;
@@ -70,17 +81,85 @@ public class ActivityVisitUsageServiceImpl implements ActivityVisitUsageService 
                 this.visitTourManagementClient = visitTourManagementClient;
                 this.activityVisitUsageManagementMapper = activityVisitUsageManagementMapper;
                 this.activityVisitCompletedEventProducer = activityVisitCompletedEventProducer;
+                this.posCommandRepository = posCommandRepository;
         }
 
         @Override
         @Transactional
-        public ActivityVisitUsageResponse create(ActivityVisitUsageRequest request) {
+        public ActivityVisitUsageResponse create(
+                        ActivityVisitUsageRequest request,
+                        UUID actorId) {
 
-                LocalDateTime now = LocalDateTime.now();
+                if (actorId == null) {
+                        throw new AppException(
+                                        "Không xác định được nhân viên thực hiện thao tác.",
+                                        HttpStatus.UNAUTHORIZED);
+                }
+                if (request.clientRequestId() == null) {
+                        throw new AppException(
+                                        "Client request ID không được để trống.",
+                                        HttpStatus.BAD_REQUEST);
+                }
 
-                // 1. Hành khách + booking
+                // 1. Tạo payload hash để phát hiện request bị thay đổi nội dung.
+                String payloadHash = generatePayloadHash(request);
+
+                // 2. Tạo command nếu clientRequestId chưa tồn tại.
+                posCommandRepository.insertIfAbsent(
+                                UUID.randomUUID(),
+                                request.clientRequestId(),
+                                actorId,
+                                OPERATION,
+                                payloadHash);
+
+                // 3. Khóa command để xử lý idempotency.
+                PosCommand command = posCommandRepository
+                                .findByClientRequestIdForUpdate(request.clientRequestId())
+                                .orElseThrow(() -> new AppException(
+                                                "Không thể tìm thấy POS command.",
+                                                HttpStatus.CONFLICT));
+
+                // 4. Kiểm tra nhân viên, operation và payload.
+                if (!actorId.equals(command.getActorId())
+                                || !OPERATION.equals(command.getOperation())
+                                || !payloadHash.equals(command.getPayloadHash())) {
+
+                        throw new AppException(
+                                        "clientRequestId đã được sử dụng cho một yêu cầu khác.",
+                                        HttpStatus.CONFLICT);
+                }
+
+                // 5. Nếu đã hoàn thành thì trả lại kết quả cũ.
+                if (command.getStatus() == PosCommand.CommandStatus.COMPLETED) {
+
+                        Long usageId = command.getActivityVisitUsageId();
+
+                        if (usageId == null) {
+                                throw new AppException(
+                                                "POS command đã hoàn thành nhưng không có ActivityVisitUsage ID.",
+                                                HttpStatus.CONFLICT);
+                        }
+
+                        ActivityVisitUsage existingUsage = activityVisitUsageRepository
+                                        .findById(usageId)
+                                        .orElseThrow(() -> new AppException(
+                                                        "Không tìm thấy lượt sử dụng đã được ghi nhận.",
+                                                        HttpStatus.NOT_FOUND));
+
+                        return activityVisitUsageMapper.toResponse(existingUsage);
+                }
+
+                // PROCESSING không được thực hiện lại để tránh nhân đôi giao dịch.
+                if (command.getStatus() != PosCommand.CommandStatus.PROCESSING) {
+                        throw new AppException(
+                                        "Trạng thái POS command không hợp lệ.",
+                                        HttpStatus.CONFLICT);
+                }
+
+                // 6. Khóa BookingPassenger để tránh hai lần quẹt đồng thời
+                // cùng tạo CHECK-IN cho một hành khách.
                 BookingPassenger bookingPassenger = bookingPassengerRepository
-                                .findByNfcCardUid(request.nfcCardUid())
+                                .findByNfcCardUidForUpdate(request.nfcCardUid())
                                 .orElseThrow(() -> new AppException(
                                                 "Không tìm thấy hành khách với NFC card UID: "
                                                                 + request.nfcCardUid(),
@@ -88,34 +167,35 @@ public class ActivityVisitUsageServiceImpl implements ActivityVisitUsageService 
 
                 Booking booking = validator.validateBooking(bookingPassenger);
 
-                // 2. Thông tin VisitTour
+                // 7. Lấy thông tin VisitTour.
                 VisitTourUsageInfo visitInfo = visitTourClient.getVisitTourUsageInfo(
                                 request.visitTourId(),
                                 booking.getTourPackageId());
 
-                // 3. Kiểm tra booking và VisitTour
-                // Áp dụng cho cả check-in và check-out
+                // 8. Kiểm tra booking và VisitTour.
                 validator.validateVisitTour(booking, visitInfo);
 
-                // 4. Tìm lượt sử dụng chưa checkout
+                LocalDateTime now = LocalDateTime.now();
+
+                // 9. Tìm lượt sử dụng chưa CHECK-OUT.
                 List<ActivityVisitUsage> activeUsages = activityVisitUsageRepository
                                 .findActiveUsagesForUpdate(
                                                 bookingPassenger.getId(),
                                                 request.visitTourId());
 
+                ActivityVisitUsage savedUsage;
+
                 if (!activeUsages.isEmpty()) {
 
                         // ================= CHECK-OUT =================
 
-                        // Lấy lượt đang mở mới nhất
                         ActivityVisitUsage activeUsage = activeUsages.get(0);
 
                         activeUsage.setEndedAt(now);
 
-                        ActivityVisitUsage savedUsage = activityVisitUsageRepository
-                                        .save(activeUsage);
+                        savedUsage = activityVisitUsageRepository.save(activeUsage);
 
-                        // Gửi Kafka sau khi transaction commit thành công
+                        // Chỉ gửi event ở lần CHECK-OUT thực sự.
                         activityVisitCompletedEventProducer.sendAfterCommit(
                                         new ActivityVisitCompletedEvent(
                                                         booking.getId(),
@@ -127,61 +207,92 @@ public class ActivityVisitUsageServiceImpl implements ActivityVisitUsageService 
                                                         savedUsage.getUsedAt(),
                                                         savedUsage.getEndedAt()));
 
-                        return activityVisitUsageMapper.toResponse(savedUsage);
-                }
-                // ================= CHECK-IN =================
+                } else {
 
-                // 5. Kiểm tra trạng thái, thời gian, giá và discount
-                validator.validateCheckIn(visitInfo, now);
+                        // ================= CHECK-IN =================
 
-                // 6. Kiểm tra sức chứa
-                long currentPassengerCount = activityVisitUsageRepository
-                                .countByVisitTourId(request.visitTourId());
+                        // 10. Kiểm tra trạng thái, thời gian, giá và discount.
+                        validator.validateCheckIn(visitInfo, now);
 
-                validator.validateCapacity(
-                                visitInfo.maxPassengers(),
-                                currentPassengerCount);
+                        // 11. Kiểm tra sức chứa.
+                        long currentPassengerCount = activityVisitUsageRepository
+                                        .countByVisitTourId(request.visitTourId());
 
-                // 7. Benefit + lock row
-                int benefitQuantity = visitInfo.benefitQuantity() == null
-                                ? 0
-                                : Math.max(visitInfo.benefitQuantity(), 0);
+                        validator.validateCapacity(
+                                        visitInfo.maxPassengers(),
+                                        currentPassengerCount);
 
-                BenefitConsumption benefitConsumption = null;
-                long usedBenefitQuantity = 0;
-
-                if (visitInfo.packageBenefitId() != null && benefitQuantity > 0) {
-
-                        benefitConsumption = benefitConsumptionService.getForUpdate(
-                                        booking.getId(),
-                                        visitInfo.packageBenefitId());
-
-                        usedBenefitQuantity = benefitConsumption.getUsedQuantity() == null
+                        // 12. Benefit + lock row.
+                        int benefitQuantity = visitInfo.benefitQuantity() == null
                                         ? 0
-                                        : benefitConsumption.getUsedQuantity();
+                                        : Math.max(visitInfo.benefitQuantity(), 0);
+
+                        BenefitConsumption benefitConsumption = null;
+                        long usedBenefitQuantity = 0;
+
+                        if (visitInfo.packageBenefitId() != null && benefitQuantity > 0) {
+
+                                benefitConsumption = benefitConsumptionService.getForUpdate(
+                                                booking.getId(),
+                                                visitInfo.packageBenefitId());
+
+                                usedBenefitQuantity = benefitConsumption.getUsedQuantity() == null
+                                                ? 0
+                                                : benefitConsumption.getUsedQuantity();
+                        }
+
+                        // 13. Tính giá.
+                        PricingResult amount = pricingCalculator.calculate(
+                                        visitInfo.price(),
+                                        visitInfo.discountPercent(),
+                                        DEFAULT_QUANTITY,
+                                        benefitQuantity,
+                                        usedBenefitQuantity);
+
+                        // 14. Cập nhật lượt benefit đã được áp dụng.
+                        if (benefitConsumption != null && amount.discountedQuantity() > 0) {
+
+                                benefitConsumptionService.consume(
+                                                benefitConsumption,
+                                                amount.discountedQuantity());
+                        }
+
+                        // 15. Tạo usage mới - CHECK-IN.
+                        savedUsage = activityVisitUsageRepository.save(
+                                        buildUsage(bookingPassenger, request, amount, now));
                 }
 
-                // 8. Tính giá
-                PricingResult amount = pricingCalculator.calculate(
-                                visitInfo.price(),
-                                visitInfo.discountPercent(),
-                                DEFAULT_QUANTITY,
-                                benefitQuantity,
-                                usedBenefitQuantity);
+                // 16. Liên kết command với usage và đánh dấu hoàn thành.
+                command.setActivityVisitUsageId(savedUsage.getId());
+                command.setStatus(PosCommand.CommandStatus.COMPLETED);
 
-                // 9. Cập nhật lượt benefit đã được áp dụng
-                if (benefitConsumption != null && amount.discountedQuantity() > 0) {
-
-                        benefitConsumptionService.consume(
-                                        benefitConsumption,
-                                        amount.discountedQuantity());
-                }
-
-                // 10. Tạo usage mới - CHECK-IN
-                ActivityVisitUsage savedUsage = activityVisitUsageRepository.save(
-                                buildUsage(bookingPassenger, request, amount, now));
+                posCommandRepository.save(command);
 
                 return activityVisitUsageMapper.toResponse(savedUsage);
+        }
+
+        private String generatePayloadHash(ActivityVisitUsageRequest request) {
+
+                String nfcCardUid = request.nfcCardUid();
+                String visitTourId = request.visitTourId().toString();
+
+                // Length-prefix giống Product.
+                String payload = nfcCardUid.length() + ":" + nfcCardUid
+                                + visitTourId.length() + ":" + visitTourId;
+
+                try {
+                        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+
+                        byte[] hash = digest.digest(
+                                        payload.getBytes(StandardCharsets.UTF_8));
+
+                        return HexFormat.of().formatHex(hash);
+
+                } catch (NoSuchAlgorithmException exception) {
+                        throw new IllegalStateException(
+                                        "Không thể tạo mã kiểm tra giao dịch.",
+                                        exception);
+                }
         }
 
         @Override

@@ -1,12 +1,12 @@
 package com.project.tour.controller.scheduler;
 
 import com.project.tour.dto.scheduler.tour.CreateTourRequest;
-import com.project.tour.dto.scheduler.CreateTourWithRouteRequest;
-import com.project.tour.dto.scheduler.CreateTourWithRouteResponse;
 import com.project.tour.dto.scheduler.tour.TourResponse;
 import com.project.tour.dto.scheduler.tour.UpdateTourRequest;
 import com.project.tour.dto.scheduler.SchedulerTourDtos.TourDetailResponse;
 import com.project.tour.dto.scheduler.SchedulerTourDtos.TourSummaryResponse;
+import com.project.tour.dto.scheduler.route.CreateTourWithRouteRequest;
+import com.project.tour.dto.scheduler.route.CreateTourWithRouteResponse;
 import com.project.tour.model.enums.tour.TourStatusTrip;
 import com.project.tour.service.scheduler.TourService;
 import com.project.tour.service.scheduler.SchedulerTourService;

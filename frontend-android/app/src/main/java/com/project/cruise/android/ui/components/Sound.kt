@@ -22,13 +22,16 @@ fun playTone(toneType: Int, durationMs: Int, volume: Int = 100) {
 @Composable
 fun SuccessSoundEffect(
     successMessage: String?,
-    onFinished: () -> Unit
+    onFinished: () -> Unit,
+    playSound: Boolean = true
 ) {
     val currentOnFinished by rememberUpdatedState(onFinished)
 
     LaunchedEffect(successMessage) {
         if (successMessage != null) {
-            playTone(ToneGenerator.TONE_PROP_ACK, 200)
+            if (playSound) {
+                playTone(ToneGenerator.TONE_PROP_ACK, 200)
+            }
             delay(2000)
             currentOnFinished()
         }

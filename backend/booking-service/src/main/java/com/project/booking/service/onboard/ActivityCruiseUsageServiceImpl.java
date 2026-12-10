@@ -7,8 +7,8 @@ import com.project.booking.dto.onboard.ActivityCruiseUsageManagementResponse;
 import com.project.booking.dto.onboard.ActivityCruiseUsageRequest;
 import com.project.booking.dto.onboard.ActivityCruiseUsageResponse;
 import com.project.booking.kafka.ActivityCruiseCompletedEventProducer;
-import com.project.booking.mapper.ActivityCruiseUsageManagementMapper;
-import com.project.booking.mapper.ActivityCruiseUsageMapper;
+import com.project.booking.mapper.usage.ActivityCruiseUsageManagementMapper;
+import com.project.booking.mapper.usage.ActivityCruiseUsageMapper;
 import com.project.booking.model.ActivityCruiseUsage;
 import com.project.booking.model.BenefitConsumption;
 import com.project.booking.model.Booking;
@@ -67,7 +67,8 @@ public class ActivityCruiseUsageServiceImpl
         @Override
         @Transactional
         public ActivityCruiseUsageResponse create(
-                        ActivityCruiseUsageRequest request) {
+                        ActivityCruiseUsageRequest request,
+                        UUID actorId) {
 
                 // 1. Validate hành khách bằng NFC
                 BookingPassenger bookingPassenger = activityCruiseValidator

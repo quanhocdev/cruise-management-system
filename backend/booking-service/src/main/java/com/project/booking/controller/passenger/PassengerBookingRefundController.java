@@ -3,7 +3,7 @@ package com.project.booking.controller.passenger;
 import com.project.booking.dto.refund.BookingRefundPreviewResponse;
 import com.project.booking.dto.refund.BookingRefundRequest;
 import com.project.booking.dto.refund.BookingRefundResponse;
-import com.project.booking.service.passenger.PassengerRefundService;
+import com.project.booking.service.passenger.refund.PassengerRefundService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

@@ -55,6 +55,25 @@
 </dependency>
 
 
+<!-- HTTP Client 5: cấu hình timeout cho RestClient -->
+<dependency>
+    <groupId>org.apache.httpcomponents.client5</groupId>
+    <artifactId>httpclient5</artifactId>
+</dependency>
+
+<!-- Resilience4j: Retry và Circuit Breaker cho Spring Boot 4 -->
+<dependency>
+    <groupId>io.github.resilience4j</groupId>
+    <artifactId>resilience4j-spring-boot4</artifactId>
+    <version>2.4.0</version>
+</dependency>
+
+<!-- AOP: kích hoạt các annotation của Resilience4j -->
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-aspectj</artifactId>
+</dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>

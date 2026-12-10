@@ -27,21 +27,21 @@ interface PosCommandDao {
     """)
     suspend fun findByClientRequestId(clientRequestId: String): PosCommandEntity?
 
-    /**
-     * Lấy các lệnh đang chờ đồng bộ.
-     */
+    // Lấy lệnh của cả 4 loại hình đang chờ đồng bộ.
     @Query("""
         SELECT * FROM pos_commands
         WHERE status = 'PENDING_SYNC'
-          AND operation = 'PRODUCT_USAGE'
+          AND operation IN (
+              'PRODUCT_USAGE',
+              'SERVICE_USAGE',
+              'ACTIVITY_CRUISE_USAGE',
+              'ACTIVITY_VISIT_USAGE'
+          )
         ORDER BY createdAt ASC
     """)
     suspend fun findWaitingForSync(): List<PosCommandEntity>
 
-    /**
-     * Chuyển PENDING_SYNC sang SYNCING một cách atomic.
-     * Trả về số dòng được cập nhật.
-     */
+    // Chuyển PENDING_SYNC sang SYNCING một cách atomic.
     @Query("""
         UPDATE pos_commands
         SET status = 'SYNCING',
@@ -56,17 +56,19 @@ interface PosCommandDao {
         updatedAt: Long = System.currentTimeMillis()
     ): Int
 
-    /**
-     * Khôi phục các lệnh SYNCING bị bỏ dở do ứng dụng
-     * hoặc tiến trình bị dừng đột ngột.
-     */
+    // Khôi phục các lệnh SYNCING bị bỏ dở.
     @Query("""
         UPDATE pos_commands
         SET status = 'PENDING_SYNC',
             updatedAt = :updatedAt,
             lastError = 'Khôi phục lệnh đồng bộ bị gián đoạn'
         WHERE status = 'SYNCING'
-          AND operation = 'PRODUCT_USAGE'
+          AND operation IN (
+              'PRODUCT_USAGE',
+              'SERVICE_USAGE',
+              'ACTIVITY_CRUISE_USAGE',
+              'ACTIVITY_VISIT_USAGE'
+          )
     """)
     suspend fun recoverInterruptedCommands(
         updatedAt: Long = System.currentTimeMillis()
@@ -122,19 +124,23 @@ interface PosCommandDao {
     """)
     fun observeAll(): Flow<List<PosCommandEntity>>
 
-
+    // Khôi phục lệnh bị kẹt SYNCING quá lâu.
     @Query("""
-    UPDATE pos_commands
-    SET status = 'PENDING_SYNC',
-        updatedAt = :updatedAt,
-        lastError = 'Khôi phục lệnh đồng bộ bị gián đoạn'
-    WHERE status = 'SYNCING'
-      AND operation = 'PRODUCT_USAGE'
-      AND updatedAt < :staleBefore
-""")
+        UPDATE pos_commands
+        SET status = 'PENDING_SYNC',
+            updatedAt = :updatedAt,
+            lastError = 'Khôi phục lệnh đồng bộ bị gián đoạn'
+        WHERE status = 'SYNCING'
+          AND operation IN (
+              'PRODUCT_USAGE',
+              'SERVICE_USAGE',
+              'ACTIVITY_CRUISE_USAGE',
+              'ACTIVITY_VISIT_USAGE'
+          )
+          AND updatedAt < :staleBefore
+    """)
     suspend fun recoverStaleCommands(
         staleBefore: Long,
         updatedAt: Long = System.currentTimeMillis()
     ): Int
-
 }

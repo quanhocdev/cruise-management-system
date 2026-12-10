@@ -4,7 +4,8 @@ package com.project.booking.service.queue;
 import com.project.booking.dto.booking.BookingRequestSnapshot;
 import com.project.booking.dto.booking.BookingResponse;
 import com.project.booking.model.enums.BookingQueueStatus;
-import com.project.booking.service.passenger.BookingService;
+import com.project.booking.service.passenger.booking.BookingService;
+
 import org.springframework.beans.factory.annotation.Value;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
